@@ -1,0 +1,5 @@
+src/vendor
+public
+.cloudflare
+package-lock.json
+*.md

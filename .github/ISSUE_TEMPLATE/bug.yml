@@ -1,0 +1,26 @@
+name: Something is broken
+description: A step that won't move on, a wrong note, a sound problem
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Which song and step?
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: iPhone 15, Safari
+    validations:
+      required: true
+  - type: dropdown
+    id: piano
+    attributes:
+      label: Your piano, if the app was listening
+      options: [Not listening, Acoustic piano, Digital piano by microphone, Digital piano by cable]

@@ -1,0 +1,34 @@
+.icon-outline,
+.icon-filled {
+  transition: opacity 120ms linear;
+}
+.icon-outline {
+  opacity: calc(1 - var(--icon-filled, 0));
+  transition-delay: calc(var(--icon-filled, 0) * 60ms);
+}
+.icon-filled {
+  opacity: var(--icon-filled, 0);
+  transition-duration: calc(120ms - var(--icon-filled, 0) * 60ms);
+  transition-delay: calc((1 - var(--icon-filled, 0)) * 60ms);
+}
+
+:is(a, button, summary, [role="button"], [role="tab"], [role="option"], [role^="menuitem"]):not(
+    :disabled,
+    [aria-disabled="true"],
+    [data-disabled="true"]
+  ):is(:active, :focus-visible, [data-highlighted], [aria-pressed="true"], [role="tab"][aria-selected="true"]),
+[cmdk-item][data-selected="true"],
+div:has(> :is(input, select):is(:active, :focus-visible)) > svg {
+  --icon-filled: 1;
+}
+
+@media (hover: hover) {
+  :is(a, button, summary, [role="button"], [role="tab"], [role="option"], [role^="menuitem"]):not(
+      :disabled,
+      [aria-disabled="true"],
+      [data-disabled="true"]
+    ):hover,
+  div:has(> :is(input, select):hover) > svg {
+    --icon-filled: 1;
+  }
+}

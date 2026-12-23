@@ -1,0 +1,16 @@
+Piano recordings
+
+Accurate-Salamander Grand Piano V6.3, adapted from Salamander Grand Piano V3
+by Alexander Holm (Yamaha C5 concert grand).
+Creative Commons Attribution 3.0 Unported (CC BY 3.0).
+https://creativecommons.org/licenses/by/3.0/
+Original recordings: https://archive.org/details/SalamanderGrandPianoV3
+Physics remaster by Chisato Yamauchi, with 88-key tuning by Hiroharu Narikawa:
+https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/
+48 kHz FLAC edition and SFZ calibration by Jeff Learman:
+https://github.com/jlearman/zynthian-salamander-grand
+Taken from OpenPiano (https://github.com/qiao/openpiano, MIT).
+
+Changes in Stave: 3 of the 16 velocity layers (7, 10 and 13), each note trimmed
+to between 3.5 and 10 seconds with a 1.4 second fade, and encoded as MP3.
+See scripts/build-piano-samples.sh. Full licence: LICENSE-salamander-grand.txt
