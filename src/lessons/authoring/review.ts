@@ -141,7 +141,10 @@ export function reviewDraft(draft: Draft): Review {
       )
 
     const parts = step.phrases ?? []
-    const newRight = parts.filter((p) => draft.phrases[p].rh && !metRight.has(p))
+    const newRight = parts.filter((p, k) => {
+      const line = draft.phrases[p].rh
+      return line && !metRight.has(line) && parts.findIndex((q) => draft.phrases[q].rh === line) === k
+    })
     const leftHits = parts.length
       ? parts.flatMap((p) => (draft.phrases[p].lh ? parseLine(draft.phrases[p].lh, []).hits : []))
       : lh
@@ -175,7 +178,7 @@ export function reviewDraft(draft: Draft): Review {
       if (fresh && !joining && novice && !FINGER.test([step.text, ...(step.tips ?? []).map((t) => t.text)].join(" ")))
         advise("This part is new. Say which finger goes on which key.")
     }
-    if (step.hands !== "left") parts.forEach((p) => metRight.add(p))
+    if (step.hands !== "left") parts.forEach((p) => metRight.add(draft.phrases[p].rh ?? ""))
     if (step.hands !== "right") metLeft.push(...leftHits.map((h) => h.notes))
   })
 

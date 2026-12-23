@@ -169,7 +169,7 @@ export function stageTimeline(step: Step, secPerBeat: number, position?: HandPos
             time: LEAD + starts[i],
             duration: Math.max(0.2, end - starts[i] - 0.05),
             hand: "lh",
-            finger: chordFinger(position, lh, k),
+            finger: m.leftFingers?.[k] ?? chordFinger(position, lh, k),
           }),
         )
       }

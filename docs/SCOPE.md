@@ -117,6 +117,10 @@ Note names use scientific pitch: `C4` is middle C, `Bb3`, `F#4`.
 
 D♭ major, 9/8. The right hand plays the top line only; the left hand plays the chords as written. One inner note held through bar 3 and the low A♭ in bar 8 are left out, and the lesson ends on the first chord of bar 9, an octave higher.
 
+***Carol of the Bells*** (Mykola Leontovych, the whole of *Shchedryk* once through): `src/lessons/carol-of-the-bells.ts`.
+
+G minor, 3/4, 36 bars. The right hand plays the top voice as written. The left hand plays the lower voices, an octave down in bars 5 to 12, with some inner notes left out. Every note was checked against two separate transcriptions, a [flute trio](https://www.flutetunes.com/tunes.php?id=232) and the [choir score](https://playablenotes.com/easy-piano/carol-of-the-bells).
+
 ***Succession*** (Nicholas Britell)
 
 Key C minor, 4/4, about 70 bpm. Taught exactly as the video does, right hand an octave lower:

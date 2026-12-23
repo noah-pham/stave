@@ -2,6 +2,7 @@ import { planHands } from "@/components/piano/stage/plan"
 import { flatten, stageTimeline } from "@/features/player/engine"
 import { describe, expect, it } from "vitest"
 import { lessons } from ".."
+import { carolOfTheBells, carolOfTheBellsDraft } from "../carol-of-the-bells"
 import { clairDeLune, clairDeLuneDraft } from "../clair-de-lune"
 import { furElise, furEliseDraft } from "../fur-elise"
 import { succession } from "../succession"
@@ -14,6 +15,7 @@ import { draftSchema } from "../authoring/schema"
 describe("built-in lessons", () => {
   it.each([
     ["Für Elise", furEliseDraft],
+    ["Carol of the Bells", carolOfTheBellsDraft],
     ["Clair de Lune", clairDeLuneDraft],
     ["Minecraft Calm", minecraftCalmDraft],
   ])("%s passes every check an agent's lesson has to pass", (_, draft) => {
@@ -66,6 +68,22 @@ describe("built-in lessons", () => {
     expect(fingersIn(furElise, "climb-both", "rh")).toBe("1124")
     expect(fingersIn(furElise, "low-e", "lh")).toBe("521")
     expect(fingersIn(furElise, "rest", "rh")).toBe("51321")
+    expect(fingersIn(carolOfTheBells, "place", "rh")).toBe("123")
+    expect(fingersIn(carolOfTheBells, "bell", "rh")).toBe("3231")
+    expect(fingersIn(carolOfTheBells, "fall", "lh")).toBe("1234")
+    expect(fingersIn(carolOfTheBells, "pairs", "lh")).toBe("31425351")
+    expect(fingersIn(carolOfTheBells, "ring-low", "lh")).toBe("5151515151515151")
+    expect(fingersIn(carolOfTheBells, "ring-high", "lh")).toBe("2121212151515151")
+    expect(fingersIn(carolOfTheBells, "high", "rh")).toBe("4342")
+    expect(fingersIn(carolOfTheBells, "song-one", "rh")).toBe("5554344432")
+    expect(fingersIn(carolOfTheBells, "song-two", "rh")).toBe("333431111")
+    expect(fingersIn(carolOfTheBells, "climb", "rh")).toBe("1231234543")
+    expect(fingersIn(carolOfTheBells, "high-left", "lh")).toBe("5151512351234")
+    expect(fingersIn(carolOfTheBells, "song-both", "lh")).toBe("1213121312131213")
+    expect(fingersIn(carolOfTheBells, "climb-left", "lh")).toBe("51213")
+    expect(fingersIn(carolOfTheBells, "home-both", "lh")).toBe("2345")
+    expect(fingersIn(carolOfTheBells, "last-bell", "rh")).toBe("143524351")
+    expect(fingersIn(carolOfTheBells, "deepest", "lh")).toBe("51")
     expect(fingersIn(clairDeLune, "place", "rh")).toBe("12345")
     expect(fingersIn(clairDeLune, "first-tune", "rh")).toBe("5434323242121")
     expect(fingersIn(clairDeLune, "second-tune", "rh")).toBe("343532322321343532322321")
@@ -82,6 +100,11 @@ describe("built-in lessons", () => {
         expect(problems).toEqual([])
         expect(bars.map((ticks) => ticks / TICKS)).toEqual(expected)
       }
+  })
+
+  it("plays Carol of the Bells in 36 full bars of 3/4", () => {
+    const all = flatten(carolOfTheBells).find((s) => s.step.id === "all")!.step
+    expect(all.sequence!.reduce((beats, m) => beats + m.beats!, 0)).toBe(36 * 3)
   })
 
   it.each(lessons.map((l) => [l.id, l] as const))("%s has unique steps and no broken links", (_, lesson) => {
