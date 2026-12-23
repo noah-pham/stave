@@ -5,6 +5,8 @@ import { lessons } from ".."
 import { carolOfTheBells, carolOfTheBellsDraft } from "../carol-of-the-bells"
 import { clairDeLune, clairDeLuneDraft } from "../clair-de-lune"
 import { furElise, furEliseDraft } from "../fur-elise"
+import { inTheBleakMidwinter, inTheBleakMidwinterDraft } from "../in-the-bleak-midwinter"
+import { silentNight, silentNightDraft } from "../silent-night"
 import { succession } from "../succession"
 import { minecraftCalm, minecraftCalmDraft } from "../minecraft-calm"
 import type { Lesson } from "../types"
@@ -16,6 +18,8 @@ describe("built-in lessons", () => {
   it.each([
     ["Für Elise", furEliseDraft],
     ["Carol of the Bells", carolOfTheBellsDraft],
+    ["Silent Night", silentNightDraft],
+    ["In the Bleak Midwinter", inTheBleakMidwinterDraft],
     ["Clair de Lune", clairDeLuneDraft],
     ["Minecraft Calm", minecraftCalmDraft],
   ])("%s passes every check an agent's lesson has to pass", (_, draft) => {
@@ -84,6 +88,23 @@ describe("built-in lessons", () => {
     expect(fingersIn(carolOfTheBells, "home-both", "lh")).toBe("2345")
     expect(fingersIn(carolOfTheBells, "last-bell", "rh")).toBe("143524351")
     expect(fingersIn(carolOfTheBells, "deepest", "lh")).toBe("51")
+    expect(fingersIn(silentNight, "place", "rh")).toBe("134")
+    expect(fingersIn(silentNight, "calm", "rh")).toBe("3431")
+    expect(fingersIn(silentNight, "rise", "rh")).toBe("553441")
+    expect(fingersIn(silentNight, "sway", "rh")).toBe("22432")
+    expect(fingersIn(silentNight, "peak", "rh")).toBe("3353124")
+    expect(fingersIn(silentNight, "rest", "rh")).toBe("5215421")
+    expect(fingersIn(silentNight, "home-chord", "lh")).toBe("531")
+    expect(fingersIn(silentNight, "warm", "lh")).toBe("531521531")
+    expect(fingersIn(silentNight, "pull", "lh")).toBe("531521531")
+    expect(fingersIn(silentNight, "rock-pull", "lh")).toBe("521521531")
+    expect(fingersIn(inTheBleakMidwinter, "place", "rh")).toBe("12345")
+    expect(fingersIn(inTheBleakMidwinter, "first-tune", "rh")).toBe("3453212321234532123211")
+    expect(fingersIn(inTheBleakMidwinter, "high", "rh")).toBe("2123441")
+    expect(fingersIn(inTheBleakMidwinter, "fall", "rh")).toBe("54321")
+    expect(fingersIn(inTheBleakMidwinter, "still-left", "lh")).toBe("51515131")
+    expect(fingersIn(inTheBleakMidwinter, "home-left", "lh")).toBe("515131")
+    expect(fingersIn(inTheBleakMidwinter, "fall-left", "lh")).toBe("5151515151")
     expect(fingersIn(clairDeLune, "place", "rh")).toBe("12345")
     expect(fingersIn(clairDeLune, "first-tune", "rh")).toBe("5434323242121")
     expect(fingersIn(clairDeLune, "second-tune", "rh")).toBe("343532322321343532322321")
@@ -102,9 +123,13 @@ describe("built-in lessons", () => {
       }
   })
 
-  it("plays Carol of the Bells in 36 full bars of 3/4", () => {
-    const all = flatten(carolOfTheBells).find((s) => s.step.id === "all")!.step
-    expect(all.sequence!.reduce((beats, m) => beats + m.beats!, 0)).toBe(36 * 3)
+  it.each([
+    ["Carol of the Bells", carolOfTheBells, 36 * 3],
+    ["Silent Night", silentNight, 12 * 3],
+    ["In the Bleak Midwinter", inTheBleakMidwinter, 16 * 4],
+  ])("plays every bar of %s in full", (_, lesson, beats) => {
+    const all = flatten(lesson).find((s) => s.step.id === "all")!.step
+    expect(all.sequence!.reduce((sum, m) => sum + m.beats!, 0)).toBe(beats)
   })
 
   it.each(lessons.map((l) => [l.id, l] as const))("%s has unique steps and no broken links", (_, lesson) => {
