@@ -35,6 +35,7 @@ Built-in songs must be in the public domain, or yours to share.
 ## Good to know
 
 - Files in `public/piano`, `stage`, `models` and `tfjs` are cached by browsers for a day (`public/_headers`). If you change one, give it a new name. `/assets` is left uncached on purpose: the rules also apply to "not found" answers, which could stick during a deploy.
+- `cloudflare.config.ts` names the live database and sign-in store by id, so a deploy can only attach those two. Branch previews never get the live ids. If you run your own copy of Stave, put your own ids there. A setting changed in the Cloudflare dashboard has to be copied into this file too, or the next deploy stops instead of overwriting it.
 - `scripts/mcp-check.mjs` tests sign-in and every agent tool in a real browser. Run `npm run build && npx vite preview --port 4173`, then `node scripts/mcp-check.mjs`. It needs Playwright and only belongs on a local server.
 - `npm run test:samples` downloads real piano recordings for the listening tests. It needs `curl` and `ffmpeg`.
 - `scripts/build-piano-samples.sh` rebuilds `public/piano`. It needs `git`, `ffmpeg` and `lame`.
