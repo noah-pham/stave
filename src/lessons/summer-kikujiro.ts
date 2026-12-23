@@ -24,7 +24,7 @@ export const summerKikujiroDraft: Draft = {
   tempo: 76,
   level: "intermediate",
   story: "Two friends walk down a hot, bright road. Short skipping notes, then a long look at the sky.",
-  scene: "summer",
+  scene: "road",
   source:
     "The theme and its middle part, checked against three transcriptions. The left hand holds two notes of each chord instead of the plucked pattern. One quick ornament in the middle part and the inner chord notes are left out.",
   phrases: {

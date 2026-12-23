@@ -1,9 +1,14 @@
-import { festive, isFestive, paintFestive, type Festive } from "./festive"
+import { paintSketch, type Draw } from "./brush"
+import { festive, festiveSketches, type Festive } from "./festive"
+import { film, filmSketches, type Film } from "./film"
 import { noise, rgb, type Rgb } from "./pigment"
 
 export const scenes = ["summer", "dunes", "sea", "dusk", "night", "winter"] as const
 type Landscape = (typeof scenes)[number]
-export type Scene = Landscape | Festive
+export type Scene = Landscape | Festive | Film
+
+const sketches: Record<Festive | Film, Draw> = { ...festiveSketches, ...filmSketches }
+const isSketch = (scene: Scene): scene is Festive | Film => Object.hasOwn(sketches, scene)
 
 type Palette = {
   sky: string
@@ -90,7 +95,7 @@ export function hash(text: string): number {
 }
 
 export function sceneFor(id: string, wanted?: string): Scene {
-  return [...scenes, ...festive].find((s) => s === wanted) ?? scenes[hash(id) % scenes.length]
+  return [...scenes, ...festive, ...film].find((s) => s === wanted) ?? scenes[hash(id) % scenes.length]
 }
 
 export function landscape(seed: number, wide = false) {
@@ -138,7 +143,7 @@ export function paint(
   grain = 1,
   wide = w > h * 2,
 ) {
-  if (isFestive(scene)) return paintFestive(out, w, h, seed, scene)
+  if (isSketch(scene)) return paintSketch(out, w, h, seed, sketches[scene])
   const p = palettes[scene]
   const c = {
     sky: rgb(p.sky),

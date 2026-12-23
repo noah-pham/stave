@@ -25,7 +25,7 @@ export const featherThemeDraft: Draft = {
   tempo: 84,
   level: "early",
   story: "A feather floats down, catches the wind, and lands softly at your feet.",
-  scene: "sea",
+  scene: "feather",
   source:
     "The first 15 bars of the piano theme, checked against three transcriptions. Two gave the high notes a little early and one on the beat, and the lesson follows the two. The left hand holds pairs and leaves out the passing low notes.",
   phrases: {

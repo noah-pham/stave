@@ -11,7 +11,21 @@ const keys = z.array(z.string().max(4)).max(12)
 export const LEVELS = ["beginner", "early", "intermediate", "advanced"] as const
 export type Level = (typeof LEVELS)[number]
 
-const SCENES = ["summer", "dunes", "sea", "dusk", "night", "winter", "bells", "village", "candle"] as const
+const SCENES = [
+  "summer",
+  "dunes",
+  "sea",
+  "dusk",
+  "night",
+  "winter",
+  "bells",
+  "village",
+  "candle",
+  "palms",
+  "road",
+  "feather",
+  "toys",
+] as const
 
 const phrase = z.strictObject({
   rh: line.optional().describe('Right hand, e.g. "C5:1.25 B4:0.125 C5:0.125 D5:0.5 | G4:2"'),
@@ -97,7 +111,7 @@ export const infoSchema = z.strictObject({
     .enum(SCENES)
     .optional()
     .describe(
-      "The painting on the lesson's card: pick the one that fits the mood of the music. bells, village and candle are for Christmas songs",
+      "The painting on the lesson's card: pick the one that fits the mood of the music. bells, village and candle are for Christmas songs. palms is snow on a warm shore, road a summer walk, feather a feather in the wind, toys old friends on a shelf",
     ),
   source: z.string().max(300).optional().describe("Where the notes came from, and anything you were unsure of"),
 })
