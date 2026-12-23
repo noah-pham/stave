@@ -19,6 +19,7 @@ Stave's own code is [MIT](LICENSE). It stands on this work, which keeps its own 
 ## Music
 
 - *Für Elise* is by Ludwig van Beethoven and in the public domain.
+- *Clair de Lune* is by Claude Debussy and in the public domain. The notes come from the [Mutopia Project](https://www.mutopiaproject.org) edition, also public domain.
 - *Succession (Main Title Theme)* is by Nicholas Britell. The lesson follows the approach of the Milestone Music video. The music belongs to its rights holders, and Stave's MIT licence does not cover it.
 - *Minecraft* (*Calm 1*) is by C418, from the *Minecraft* soundtrack. The lesson follows an arrangement by SCAMPER and the approach of the Amosdoll Music video. The music, and the *Minecraft* scene on its cover (`public/lessons/minecraft-calm-*.webp`), belong to their rights holders, and Stave's MIT licence does not cover them.
 

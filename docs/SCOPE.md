@@ -113,6 +113,10 @@ Note names use scientific pitch: `C4` is middle C, `Bb3`, `F#4`.
 
 ***Für Elise*** (Beethoven, bars 1 to 8) comes first: `src/lessons/fur-elise.ts`, in the draft format agents use.
 
+***Clair de Lune*** (Claude Debussy, bars 1 to 8): `src/lessons/clair-de-lune.ts`, in the draft format agents use.
+
+D♭ major, 9/8. The right hand plays the top line only; the left hand plays the chords as written. One inner note held through bar 3 and the low A♭ in bar 8 are left out, and the lesson ends on the first chord of bar 9, an octave higher.
+
 ***Succession*** (Nicholas Britell)
 
 Key C minor, 4/4, about 70 bpm. Taught exactly as the video does, right hand an octave lower:

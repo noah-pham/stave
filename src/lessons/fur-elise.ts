@@ -1,6 +1,6 @@
 import { compileLesson } from "./authoring/compile"
 import type { Draft } from "./authoring/schema"
-import { fingered } from "./fingered"
+import { fingeredByPhrase } from "./fingered"
 import type { Finger, Lesson } from "./types"
 
 export const furEliseDraft: Draft = {
@@ -284,24 +284,10 @@ const PHRASE_FINGERS: Record<string, Finger[]> = {
   rest: [5, 1, 3, 2, 1],
 }
 
-function withFingers(lesson: Lesson): Lesson {
-  const phrases = new Map(
-    furEliseDraft.chapters.flatMap((c) => c.steps.map((s) => [s.id, "phrases" in s ? (s.phrases ?? []) : []] as const)),
-  )
-  return {
-    ...lesson,
-    handPosition: {
-      rh: { E5: 5, "D#5": 4 },
-      lh: { A2: 5, E2: 5, E3: 2, A3: 1, "G#3": 1 },
-    },
-    chapters: lesson.chapters.map((chapter) => ({
-      ...chapter,
-      steps: chapter.steps.map((step) => {
-        const fingers = (phrases.get(step.id) ?? []).flatMap((name) => PHRASE_FINGERS[name])
-        return step.sequence && fingers.length ? { ...step, sequence: fingered(fingers, step.sequence) } : step
-      }),
-    })),
-  }
+export const furElise: Lesson = {
+  ...fingeredByPhrase(compileLesson("fur-elise", furEliseDraft), furEliseDraft, PHRASE_FINGERS),
+  handPosition: {
+    rh: { E5: 5, "D#5": 4 },
+    lh: { A2: 5, E2: 5, E3: 2, A3: 1, "G#3": 1 },
+  },
 }
-
-export const furElise = withFingers(compileLesson("fur-elise", furEliseDraft))
