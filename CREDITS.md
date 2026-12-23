@@ -15,6 +15,7 @@ Stave's own code is [MIT](LICENSE). It stands on this work, which keeps its own 
 | Inter | The Inter Project Authors | SIL Open Font License 1.1 |
 | Interface components (`src/components/ui`) | [shadcn/ui](https://ui.shadcn.com) | MIT |
 | Icons | [Phosphor Icons](https://phosphoricons.com) | MIT |
+| GitHub logo (`src/assets/github.svg`) | [Simple Icons](https://simpleicons.org). The logo is a trademark of GitHub | CC0 |
 
 ## Music
 

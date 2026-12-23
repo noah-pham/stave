@@ -81,6 +81,7 @@ import warningOctagon from "@phosphor-icons/core/regular/warning-octagon.svg?raw
 import xBold from "@phosphor-icons/core/bold/x-bold.svg?raw"
 import xCircle from "@phosphor-icons/core/regular/x-circle.svg?raw"
 import xCircleFill from "@phosphor-icons/core/fill/x-circle-fill.svg?raw"
+import github from "@/assets/github.svg?raw"
 import "./icons.css"
 
 export type IconProps = Omit<ComponentProps<"svg">, "children">
@@ -174,3 +175,5 @@ export const RepeatIcon = (props: IconProps) => <Icon {...props} outline={repeat
 export const WarningIcon = (props: IconProps) => <Icon {...props} outline={warning} />
 export const WarningOctagonIcon = (props: IconProps) => <Icon {...props} outline={warningOctagon} />
 export const XIcon = (props: IconProps) => <Icon {...props} outline={xBold} />
+
+export const GitHubIcon = (props: IconProps) => <Icon {...props} viewBox="0 0 24 24" outline={github} />
