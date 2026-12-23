@@ -7,11 +7,12 @@ import { People } from "./people"
 import { countReach } from "./reach"
 import { signIn } from "./signin"
 import { LessonStore, toLesson, toPage } from "./store"
+import { mayEnter, network } from "./visits"
 
 const json = (body: unknown, status = 200, cache = "no-store") =>
   Response.json(body, { status, headers: { "Cache-Control": cache, "X-Content-Type-Options": "nosniff" } })
 
-const visitor = (request: Request) => request.headers.get("CF-Connecting-IP") ?? "unknown"
+const visitor = (request: Request) => network(request.headers.get("CF-Connecting-IP") ?? "unknown")
 
 async function api(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   const { origin, pathname: path, searchParams } = url
@@ -98,11 +99,14 @@ export default {
       (url.pathname === "/authorize" && request.method === "GET")
     if (opensDoor && !(await env.SIGN_IN_LIMIT.limit({ key: visitor(request) })).success)
       return json({ error: "Too many tries. Wait a minute." }, 429)
-    return providerFor(url.origin)
-      .fetch(request, env, ctx)
-      .catch((error: unknown) => {
-        console.error("sign-in or tools failed", error)
-        return json({ error: "Stave can't be reached right now. Try again later." }, 503)
-      })
+    const enter = async () => {
+      if (request.method !== "OPTIONS" && !(await mayEnter(env, url.pathname, visitor(request))))
+        return json({ error: "Too many connections from this network today. Try again tomorrow." }, 429)
+      return providerFor(url.origin).fetch(request, env, ctx)
+    }
+    return enter().catch((error: unknown) => {
+      console.error("sign-in or tools failed", error)
+      return json({ error: "Stave can't be reached right now. Try again later." }, 503)
+    })
   },
 } satisfies ExportedHandler<Env>

@@ -17,17 +17,36 @@ const TITLE_MAX = 28
 const TEXT_MAX = 95
 const TIP_MAX = 75
 const WIDEST = 46
+const LONGEST = 100_000
 
 const JARGON =
   /\b(ochre|olive|legato|staccato|arpeggi\w*|inversions?|diatonic|cadence|tonic|dominant|syncopat\w*|ostinato|crescendo|diminuendo|anacrusis|enharmonic|triads?|semitones?|eighth[- ]notes?|sixteenth[- ]notes?|quavers?|crotchets?|motifs?|voicings?)\b/i
 const FINGER = /\b(thumb|index|middle|ring|pinky|little finger|fingers?)\b/i
 const NOTE_NAMES = /(^|[\s:])[A-G][♭♯#b]?([\s·,–-]+[A-G][♭♯#b]?)+(\s|$)/
 
-const sameKeys = (a: string[], b: string[]) =>
-  a.length === b.length && a.every((n) => b.some((m) => toMidi(m) === toMidi(n)))
+const keysOf = (notes: string[]) =>
+  notes
+    .map(toMidi)
+    .sort((a, b) => a - b)
+    .join()
 const sentences = (text: string) => text.split(/[.!?]+(?:\s|$)/).filter(Boolean).length
 
+function musicToPlay(draft: Draft): number {
+  const size = (p?: { rh?: string; lh?: string }) => (p?.rh?.length ?? 0) + (p?.lh?.length ?? 0)
+  return draft.chapters
+    .flatMap((c) => c.steps)
+    .reduce((sum, s) => {
+      if (s.type !== "play") return sum
+      return sum + size(s.notes) + (s.phrases ?? []).reduce((n, id) => n + size(draft.phrases[id]), 0)
+    }, 0)
+}
+
 export function reviewDraft(draft: Draft): Review {
+  if (JSON.stringify(draft).length > LONGEST || musicToPlay(draft) > LONGEST)
+    return {
+      errors: [{ where: "lesson", message: "There is too much to play in one lesson. Split the piece into two." }],
+      advice: [],
+    }
   const errors: Note[] = []
   const advice: Note[] = []
   const limits = LIMITS[draft.level]
@@ -81,7 +100,7 @@ export function reviewDraft(draft: Draft): Review {
     .forEach((id) => errors.push({ where: `chapter "${id}"`, message: "Two chapters share this id." }))
 
   const metRight = new Set<string>()
-  const metLeft: string[][] = []
+  const metLeft = new Set<string>()
   const used = new Set<string>()
 
   steps.forEach((step, i) => {
@@ -98,7 +117,7 @@ export function reviewDraft(draft: Draft): Review {
         const lit = new Set([...(step.rh ?? []), ...(step.lh ?? [])])
         const lost = Object.keys(step.labels ?? {}).filter((k) => !lit.has(k))
         if (lost.length) fail(`labels name ${lost.join(", ")}, which is not one of the lit keys.`)
-        if (step.lh?.length) metLeft.push(step.lh)
+        if (step.lh?.length) metLeft.add(keysOf(step.lh))
       }
       return
     }
@@ -148,7 +167,7 @@ export function reviewDraft(draft: Draft): Review {
     const leftHits = parts.length
       ? parts.flatMap((p) => (draft.phrases[p].lh ? parseLine(draft.phrases[p].lh, []).hits : []))
       : lh
-    const newLeft = distinct(leftHits).filter((h) => !metLeft.some((m) => sameKeys(m, h.notes)))
+    const newLeft = distinct(leftHits).filter((h) => !metLeft.has(keysOf(h.notes)))
 
     if (step.hands === "both") {
       if (draft.level !== "advanced") {
@@ -179,7 +198,7 @@ export function reviewDraft(draft: Draft): Review {
         advise("This part is new. Say which finger goes on which key.")
     }
     if (step.hands !== "left") parts.forEach((p) => metRight.add(draft.phrases[p].rh ?? ""))
-    if (step.hands !== "right") metLeft.push(...leftHits.map((h) => h.notes))
+    if (step.hands !== "right") leftHits.forEach((h) => metLeft.add(keysOf(h.notes)))
   })
 
   const whole = { where: "lesson", message: "" }
@@ -213,7 +232,11 @@ export function reviewDraft(draft: Draft): Review {
 }
 
 function distinct(hits: Hit[]): Hit[] {
-  return hits.filter((h, i) => hits.findIndex((o) => sameKeys(o.notes, h.notes)) === i)
+  const seen = new Set<string>()
+  return hits.filter((h) => {
+    const keys = keysOf(h.notes)
+    return !seen.has(keys) && seen.add(keys)
+  })
 }
 
 export function outline(draft: Draft): string {

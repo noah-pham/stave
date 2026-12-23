@@ -191,3 +191,20 @@ describe("review", () => {
     expect(say({ tips: [{ about: "listen", text: "Soft." }] })).toContain("which finger")
   })
 })
+
+describe("very long lessons", () => {
+  const repeated = (line: string, times: number) =>
+    draft((d) => {
+      d.phrases.long = { rh: line }
+      Object.assign(step(d, d.chapters[0].steps.find((s) => s.type === "play")!.id), {
+        phrases: Array(times).fill("long"),
+        notes: undefined,
+        hands: "right",
+      })
+    })
+  it("are sent back, counting every repeat and rest", () => {
+    expect(problems(repeated("C5 ".repeat(1300), 40))).toMatch(/too much to play/)
+    expect(problems(repeated("R ".repeat(1900), 40))).toMatch(/too much to play/)
+    expect(problems(repeated("C5 D5 E5 F5", 40))).not.toMatch(/too much/)
+  })
+})

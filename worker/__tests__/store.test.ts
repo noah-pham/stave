@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { example } from "@/lessons/authoring/example"
+import type { Env } from "../env"
+import { DAILY_VISITS, mayEnter, network } from "../visits"
 import { open } from "../db"
 import { summarize } from "@/lessons/library"
 import { cleanName } from "../github"
@@ -172,4 +174,33 @@ describe("people", () => {
   it("cleans names that could break a card", () => {
     expect(cleanName("  Ada\u202e \n Test ")).toBe("Ada Test")
   })
+})
+
+describe("connecting from one network", () => {
+  it("stops at the daily limit, for that network and door only", async () => {
+    const env = { LESSONS: d1(), GITHUB_CLIENT_SECRET: "x" } as Env
+    for (let i = 0; i < DAILY_VISITS["/authorize"]; i++) expect(await mayEnter(env, "/authorize", "1.1.1.1")).toBe(true)
+    expect(await mayEnter(env, "/authorize", "1.1.1.1")).toBe(false)
+    expect(await mayEnter(env, "/authorize", "2.2.2.2")).toBe(true)
+    expect(await mayEnter(env, "/oauth/token", "1.1.1.1")).toBe(true)
+    expect(await mayEnter(env, "/mcp", "1.1.1.1")).toBe(true)
+  })
+  it("forgets yesterday and never stores the address", async () => {
+    const db = d1()
+    const env = { LESSONS: db, GITHUB_CLIENT_SECRET: "x" } as Env
+    await open(db)
+    await db.prepare("INSERT INTO visits VALUES ('2020-01-01', '/authorize', 'old', 60)").run()
+    await mayEnter(env, "/authorize", "1.1.1.1")
+    const { results } = await db.prepare("SELECT visitor FROM visits").all<{ visitor: string }>()
+    expect(results).toHaveLength(1)
+    expect(results[0].visitor).not.toContain("1.1.1.1")
+  })
+  it.each([
+    ["203.0.113.7", "203.0.113.7"],
+    ["2001:db8:1:2:3:4:5:6", "2001:db8:1:2"],
+    ["2001:db8::1", "2001:db8:0:0"],
+    ["2001:db8::1:2:3:4:5", "2001:db8:0:1"],
+    ["::1", "0:0:0:0"],
+    ["unknown", "unknown"],
+  ])("treats %s as %s", (address, expected) => expect(network(address)).toBe(expected))
 })
