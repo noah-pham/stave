@@ -2,16 +2,19 @@ import { planHands } from "@/components/piano/stage/plan"
 import { flatten, stageTimeline } from "@/features/player/engine"
 import { describe, expect, it } from "vitest"
 import { lessons } from ".."
+import { clairDeLune, clairDeLuneDraft } from "../clair-de-lune"
 import { furElise, furEliseDraft } from "../fur-elise"
 import { succession } from "../succession"
 import { minecraftCalm, minecraftCalmDraft } from "../minecraft-calm"
 import type { Lesson } from "../types"
+import { parseLine, TICKS } from "../authoring/notation"
 import { reviewDraft } from "../authoring/review"
 import { draftSchema } from "../authoring/schema"
 
 describe("built-in lessons", () => {
   it.each([
     ["Für Elise", furEliseDraft],
+    ["Clair de Lune", clairDeLuneDraft],
     ["Minecraft Calm", minecraftCalmDraft],
   ])("%s passes every check an agent's lesson has to pass", (_, draft) => {
     expect(draftSchema.safeParse(draft).error).toBeUndefined()
@@ -63,6 +66,22 @@ describe("built-in lessons", () => {
     expect(fingersIn(furElise, "climb-both", "rh")).toBe("1124")
     expect(fingersIn(furElise, "low-e", "lh")).toBe("521")
     expect(fingersIn(furElise, "rest", "rh")).toBe("51321")
+    expect(fingersIn(clairDeLune, "place", "rh")).toBe("12345")
+    expect(fingersIn(clairDeLune, "first-tune", "rh")).toBe("5434323242121")
+    expect(fingersIn(clairDeLune, "second-tune", "rh")).toBe("343532322321343532322321")
+    expect(fingersIn(clairDeLune, "glow", "lh")).toBe("42424242")
+    expect(fingersIn(clairDeLune, "chords-four", "lh")).toBe("532532532")
+  })
+
+  it("Clair de Lune fills every bar of 9/8", () => {
+    for (const [name, { rh, lh }] of Object.entries(clairDeLuneDraft.phrases))
+      for (const line of [rh!, lh!]) {
+        const problems: string[] = []
+        const { bars } = parseLine(line, problems)
+        const expected = { moon: [4.5, 4.5], ripple: [4.5, 4.5], settle: [4.5, 1.5] }[name] ?? [4.5]
+        expect(problems).toEqual([])
+        expect(bars.map((ticks) => ticks / TICKS)).toEqual(expected)
+      }
   })
 
   it.each(lessons.map((l) => [l.id, l] as const))("%s has unique steps and no broken links", (_, lesson) => {
