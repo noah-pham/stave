@@ -1,7 +1,7 @@
 import { compileLesson } from "./authoring/compile"
 import type { Draft } from "./authoring/schema"
-import { fingeredByPhrase } from "./fingered"
-import type { Finger, Lesson } from "./types"
+import { fingeredByPhrase, type PhraseFingers } from "./fingered"
+import type { Lesson } from "./types"
 
 export const furEliseDraft: Draft = {
   title: "Für Elise",
@@ -276,12 +276,12 @@ export const furEliseDraft: Draft = {
   ],
 }
 
-const PHRASE_FINGERS: Record<string, Finger[]> = {
-  flicker: [5, 4, 5, 4, 5, 2, 4, 3],
-  climb: [1, 1, 2, 4],
-  higher: [5, 1, 2, 4],
-  turn: [5, 1],
-  rest: [5, 1, 3, 2, 1],
+const PHRASE_FINGERS: PhraseFingers = {
+  flicker: { rh: [5, 4, 5, 4, 5, 2, 4, 3] },
+  climb: { rh: [1, 1, 2, 4] },
+  higher: { rh: [5, 1, 2, 4] },
+  turn: { rh: [5, 1] },
+  rest: { rh: [5, 1, 3, 2, 1] },
 }
 
 export const furElise: Lesson = {

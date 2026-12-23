@@ -1,6 +1,6 @@
 import { compileLesson } from "./authoring/compile"
 import type { Draft } from "./authoring/schema"
-import { fingeredByPhrase } from "./fingered"
+import { fingeredByPhrase, type PhraseFingers } from "./fingered"
 import type { Finger, HandPosition, Lesson } from "./types"
 
 export const clairDeLuneDraft: Draft = {
@@ -342,13 +342,13 @@ export const clairDeLuneDraft: Draft = {
   ],
 }
 
-const PHRASE_FINGERS: Record<string, Finger[]> = {
-  moon: [5, 4, 3, 4, 3],
-  ripple: [2, 3, 2, 4, 2, 1, 2, 1],
-  rock: [3, 4, 3, 5, 3, 2, 3, 2],
-  sink: [2, 3, 2, 1],
-  "rock-low": [3, 4, 3, 5, 3, 2, 3, 2],
-  settle: [2, 3, 2, 1],
+const PHRASE_FINGERS: PhraseFingers = {
+  moon: { rh: [5, 4, 3, 4, 3] },
+  ripple: { rh: [2, 3, 2, 4, 2, 1, 2, 1] },
+  rock: { rh: [3, 4, 3, 5, 3, 2, 3, 2] },
+  sink: { rh: [2, 3, 2, 1] },
+  "rock-low": { rh: [3, 4, 3, 5, 3, 2, 3, 2] },
+  settle: { rh: [2, 3, 2, 1] },
 }
 
 const PAIRS = ["F4 Ab4", "Gb4 A4", "Eb4 Gb4"]
