@@ -12,6 +12,7 @@ const STALE_AFTER_MS = 10_000
 let context: AudioContext | null = null
 let sampleRate: number | undefined
 let hasPlayed = false
+let playedLive = false
 let stale = false
 let hiddenAt = 0
 let openMics = 0
@@ -108,7 +109,7 @@ async function checkClock() {
         return
       }
       if (!hasGesture()) {
-        if (hasPlayed) setStatus("blocked")
+        if (hasPlayed || playedLive) setStatus("blocked")
         return
       }
       if (lastTry) setStatus("blocked")
@@ -122,7 +123,8 @@ async function checkClock() {
   }
 }
 
-export function whenAwake(play: () => void) {
+export function whenAwake(play: () => void, live = false) {
+  playedLive ||= live
   const now = performance.now()
   const strike: Strike = { at: now, play, playedOn: null }
   strikes = strikes.filter((s) => now - s.at < SAME_MOMENT_MS)

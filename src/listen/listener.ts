@@ -4,7 +4,7 @@ import { Follower, type FollowResult, type KeyFlash } from "./follower"
 import type { Expected, HeardKey } from "./judge"
 import { isIOS } from "@/lib/platform"
 import { MicInput } from "./mic"
-import { MidiInput } from "./midi"
+import { connectMidi, MidiInput, type MidiHandlers } from "./midi"
 import { loadModel, TOO_SLOW_MS, type WorkerRunner } from "./mlClient"
 import { loadLoudness, saveLoudness, type PianoProfile } from "./profile"
 
@@ -18,6 +18,7 @@ export type ListenerEvents = {
   onLevel?: (level: number) => void
   onEngine?: (engine: Engine, note?: string) => void
   onLost?: () => void
+  keyboard?: Required<MidiHandlers>
 }
 
 const ROUTE_CHANGE_SECONDS = 0.15
@@ -54,11 +55,18 @@ export class Listener {
 
   async start(profile: PianoProfile | null): Promise<void> {
     if (this.source === "midi") {
-      this.midi = new MidiInput({
-        onNoteOn: (m) => this.heard([{ midi: m, strength: 1 }], performance.now() / 1000, false),
-      })
-      await this.midi.start()
+      const { status } = await connectMidi(true)
       if (this.stopped) return
+      if (status !== "ready") throw new Error("The browser did not allow MIDI.")
+      const { keyboard } = this.events
+      this.midi = new MidiInput({
+        ...keyboard,
+        onNoteOn: (midi, velocity) => {
+          keyboard?.onNoteOn(midi, velocity)
+          this.heard([{ midi, strength: 1 }], performance.now() / 1000, false)
+        },
+      })
+      this.midi.start()
       this.settleTimer = window.setInterval(() => this.settle(performance.now() / 1000), 150)
       return
     }

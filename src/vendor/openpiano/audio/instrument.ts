@@ -115,6 +115,28 @@ export class Instrument {
     }
   }
 
+  /** Stave: strike a key now and damp it when the returned function is called. */
+  hold(sound: Pick<Sound, 'sample' | 'speed' | 'level' | 'decay'>) {
+    const source = this.context.createBufferSource()
+    source.buffer = this.bank.get(sound.sample)
+    source.playbackRate.value = sound.speed
+    const envelope = this.context.createGain()
+    envelope.gain.value = sound.level
+    source.connect(envelope).connect(this.input)
+    source.start()
+    this.liveSources?.add(source)
+    source.onended = () => {
+      envelope.disconnect()
+      this.liveSources?.delete(source)
+    }
+    return () => {
+      const now = this.context.currentTime
+      envelope.gain.setValueAtTime(sound.level, now)
+      envelope.gain.exponentialRampToValueAtTime(sound.level * 0.001, now + sound.decay)
+      source.stop(now + sound.decay)
+    }
+  }
+
   fadeIn(time: number) {
     this.gate.gain.setValueAtTime(0, time)
     this.gate.gain.linearRampToValueAtTime(1, time + 0.008)

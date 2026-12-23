@@ -8,6 +8,8 @@ const OPTIONS = {
   speed: { key: "learn-piano:speed", values: ["slow", "normal"] },
   sound: { key: "learn-piano:sound-on-next", values: ["on", "off"] },
   advance: { key: "learn-piano:auto-advance", values: ["on", "off"] },
+  keyboard: { key: "learn-piano:midi-keyboard", values: ["unset", "on", "off"] },
+  keyboardSound: { key: "learn-piano:midi-sound", values: ["on", "off"] },
   theme: { key: "learn-piano:theme", values: ["system", "light", "dark"] },
 } as const
 
