@@ -23,6 +23,7 @@ export function readProgress(lessonId: string): Progress {
 }
 
 export function useProgress(lessonId: string) {
+  const [firstVisit] = useState(() => storage.get(key(lessonId)) === null)
   const [progress, setProgress] = useState<Progress>(() => readProgress(lessonId))
 
   useEffect(() => {
@@ -39,5 +40,5 @@ export function useProgress(lessonId: string) {
 
   const reset = useCallback(() => setProgress({ step: 0, done: [], updatedAt: Date.now() }), [])
 
-  return { progress, goTo, reset }
+  return { progress, firstVisit, goTo, reset }
 }

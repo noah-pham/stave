@@ -16,6 +16,7 @@ export default defineConfig({
       SIGN_IN_LIMIT: bindings.rateLimit({ namespace: "1001", simple: { limit: 20, period: 60 } }),
       WRITE_LIMIT: bindings.rateLimit({ namespace: "1002", simple: { limit: 20, period: 60 } }),
       READ_LIMIT: bindings.rateLimit({ namespace: "1003", simple: { limit: 120, period: 60 } }),
+      COUNT_LIMIT: bindings.rateLimit({ namespace: "1004", simple: { limit: 30, period: 60 } }),
       ADMINS: bindings.json<string[]>(["gh137921741"]),
       ...(process.env.STAVE_FAKE_GITHUB && {
         GITHUB_ORIGIN: bindings.text(process.env.STAVE_FAKE_GITHUB),

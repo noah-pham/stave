@@ -4,6 +4,7 @@ import { isAdmin, type Env, type Player } from "./env"
 import { mcpHandler } from "./mcp"
 import { LEVELS } from "@/lessons/authoring/schema"
 import { People } from "./people"
+import { countReach } from "./reach"
 import { signIn } from "./signin"
 import { LessonStore, toLesson, toPage } from "./store"
 
@@ -14,6 +15,10 @@ const visitor = (request: Request) => request.headers.get("CF-Connecting-IP") ??
 
 async function api(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   const { origin, pathname: path, searchParams } = url
+  if (path === "/api/progress" && request.method === "POST") {
+    if (!(await env.COUNT_LIMIT.limit({ key: visitor(request) })).success) return new Response(null, { status: 429 })
+    return new Response(null, { status: await countReach(request, env.LESSONS, origin) })
+  }
   const forAdmin = path === "/api/me" || path.startsWith("/api/admin/")
   if (!forAdmin && request.method !== "GET" && request.method !== "HEAD")
     return json({ error: "Method not allowed" }, 405)

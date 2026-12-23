@@ -44,6 +44,7 @@ import { StepDrawer, StepSidebar } from "./StepMenu"
 import { TipBanners } from "./TipBanners"
 import { TurnSideways } from "./TurnSideways"
 import { useProgress } from "./useProgress"
+import { useReach } from "./useReach"
 
 type Props = { lesson: Lesson; onExit: () => void }
 
@@ -55,7 +56,8 @@ const SIDEBAR_QUERY = "(min-width: 1280px) and (min-height: 680px)"
 
 export function LessonPlayer({ lesson, onExit }: Props) {
   const steps = useMemo(() => flatten(lesson), [lesson])
-  const { progress, goTo } = useProgress(lesson.id)
+  const { progress, firstVisit, goTo } = useProgress(lesson.id)
+  useReach(lesson.id, steps.length, progress.done, firstVisit)
   const stepIndex = Math.max(0, Math.min(progress.step, steps.length - 1))
   const { step, chapterIndex } = steps[stepIndex]
   const chapter = lesson.chapters[chapterIndex]
@@ -173,6 +175,7 @@ export function LessonPlayer({ lesson, onExit }: Props) {
       if (sequence.length) setMoment(sequence.length - 1)
       setStepPlayed(true)
       const isLast = stepIndex === steps.length - 1
+      if (isLast) goTo(stepIndex, stepIndex)
       const movesOn = !isLast && movesOnByItself
       if (movesOn) timers.current.push(window.setTimeout(() => goToStep(stepIndex + 1), MOVE_ON_DELAY))
       if (sequence.length) {
@@ -189,7 +192,7 @@ export function LessonPlayer({ lesson, onExit }: Props) {
         showFeedback((expectedSeq[0]?.notes.length ?? 0) > 1 ? "Yes, that’s the chord!" : "Yes, that’s the one!", "ok")
       }
     },
-    [expectedSeq, goToStep, movesOnByItself, showFeedback, sequence.length, setMoment, stepIndex, steps.length],
+    [expectedSeq, goTo, goToStep, movesOnByItself, showFeedback, sequence.length, setMoment, stepIndex, steps.length],
   )
 
   const onFeedback = useCallback(
