@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { get } from "./api"
 import { LibraryTab } from "./LibraryTab"
+import { NumbersTab } from "./NumbersTab"
 import { Door, Face, GitHubMark, List, Note } from "./parts"
 import { PeopleTab } from "./PeopleTab"
 import type { Me, WaitingLesson } from "./types"
@@ -100,6 +101,9 @@ function Dashboard({ me }: { me: NonNullable<Me> }) {
             <TabsTrigger value="people" className="rounded-lg px-4">
               People
             </TabsTrigger>
+            <TabsTrigger value="numbers" className="rounded-lg px-4">
+              Numbers
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="waiting">
             {error ? (
@@ -123,6 +127,9 @@ function Dashboard({ me }: { me: NonNullable<Me> }) {
           </TabsContent>
           <TabsContent value="people">
             <PeopleTab me={me.login} />
+          </TabsContent>
+          <TabsContent value="numbers">
+            <NumbersTab />
           </TabsContent>
         </Tabs>
       </div>

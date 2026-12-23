@@ -244,6 +244,22 @@ assert.ok(card.publishedAt)
 await page.getByRole("tab", { name: "Library" }).click()
 await row.waitFor()
 await shot("library")
+const tell = (body, headers) =>
+  asStranger("/api/progress", {
+    method: "POST",
+    headers: { Origin: origin, "User-Agent": "Mozilla/5.0", ...headers },
+    body: JSON.stringify(body),
+  })
+assert.equal(await tell({ lesson: id, stages: ["opened", "started"] }), 204)
+assert.equal(await tell({ lesson: id, stages: ["opened"] }), 204)
+assert.equal(await tell({ lesson: id, stages: ["opened"] }, { "User-Agent": "Googlebot" }), 204)
+assert.equal(await tell({ lesson: id, stages: ["opened"] }, { Origin: "https://elsewhere.test" }), 403)
+assert.equal(await tell({ lesson: id, stages: ["won"] }), 400)
+await page.getByRole("tab", { name: "Numbers" }).click()
+const reach = page.getByRole("listitem").filter({ hasText: "Ode to Joy" }).first()
+await reach.waitFor()
+assert.deepEqual(await reach.locator("dd").allTextContents(), ["2", "1", "0", "0", "0", "0"])
+await shot("numbers")
 await page.getByRole("tab", { name: "People" }).click()
 const ada = page.getByRole("listitem").filter({ hasText: `@ada-${run}` })
 await ada.waitFor()
