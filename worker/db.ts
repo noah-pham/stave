@@ -13,6 +13,13 @@ const TABLES = [
     person_id TEXT NOT NULL,
     expires INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS visits (
+    day TEXT NOT NULL,
+    door TEXT NOT NULL,
+    visitor TEXT NOT NULL,
+    times INTEGER NOT NULL,
+    PRIMARY KEY (day, door, visitor)
+  ) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS lessons (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,

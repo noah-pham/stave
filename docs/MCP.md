@@ -38,7 +38,8 @@ The app reads `GET /api/lessons?q=&level=&after=` (published lessons, 24 a page)
 - Only its owner can change, publish or delete a lesson. New lessons stay link-only until the owner asks to share them and an admin says yes.
 - The homepage list can be up to a minute old, so a removed lesson or a blocked person can stay on it that long.
 - Changing a shared lesson takes it out of the library until an admin approves the new version.
-- Limits per account: 20 changes a minute, 50 lessons, 5 waiting for approval. Per visitor: 120 reads and 20 sign-ins a minute.
+- Limits per account: 20 changes a minute, 50 lessons, 5 waiting for approval. Per network: 120 reads and 20 sign-ins a minute, and a daily limit on new connections (`worker/visits.ts`), so one network can't use up the day's KV writes.
+- A lesson can hold about 100,000 characters of music, counting every repeat.
 - A GitHub account must be a week old to join, which stops most throwaway accounts.
 - **Admins** open `https://stave.noahpham.me/#/admin` to approve or decline lessons, take them out of the library, and block people. Their agent can do the approving too ("what's waiting on Stave?"). Their own lessons need no approval.
 - Blocking someone stops their agent and hides all their lessons. Unblocking brings everything back.

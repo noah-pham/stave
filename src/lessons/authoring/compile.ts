@@ -32,10 +32,12 @@ export function linesFor(draft: Pick<Draft, "phrases">, step: PlayStep): { rh: H
 
 export function momentsFor(draft: Pick<Draft, "phrases">, step: PlayStep): Moment[] {
   const { rh, lh, ticks } = linesFor(draft, step)
-  const starts = [...new Set([...rh, ...lh].map((h) => h.at))].sort((a, b) => a - b)
+  const right = new Map(rh.map((h) => [h.at, h]))
+  const left = new Map(lh.map((h) => [h.at, h]))
+  const starts = [...new Set([...right.keys(), ...left.keys()])].sort((a, b) => a - b)
   return starts.map((at, i) => {
-    const r = rh.find((h) => h.at === at)
-    const l = lh.find((h) => h.at === at)
+    const r = right.get(at)
+    const l = left.get(at)
     const length = (starts[i + 1] ?? ticks) - at
     const hint = r?.hint ?? l?.hint
     const chord = l?.chord ?? r?.chord

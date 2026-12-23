@@ -9,7 +9,6 @@ import teaching from "./guide/teaching.md?raw"
 import type { Env } from "./env"
 import { LESSONS_PER_PERSON, LessonStore, WAITING_PER_PERSON, type StoredLesson } from "./store"
 
-const DRAFT_LIMIT = 100_000
 const PAGE = 20
 
 const GUIDE = {
@@ -51,15 +50,12 @@ export function mcpHandler(env: Env, userId: string, admin: boolean, origin: str
     return lesson
   }
 
-  const refuse = (draft: Draft, review: Review) => {
-    if (review.errors.length)
-      return failed(
-        `Not saved. Fix these and send it again:\n${lines(review.errors)}${review.advice.length ? `\n\nAlso worth improving:\n${lines(review.advice)}` : ""}`,
-      )
-    if (JSON.stringify(draft).length > DRAFT_LIMIT)
-      return failed("Not saved. The lesson is too long. Split the piece into two lessons.")
-    return null
-  }
+  const refuse = (review: Review) =>
+    review.errors.length
+      ? failed(
+          `Not saved. Fix these and send it again:\n${lines(review.errors)}${review.advice.length ? `\n\nAlso worth improving:\n${lines(review.advice)}` : ""}`,
+        )
+      : null
   const saved = (id: string, revision: number, draft: Draft, review: Review, note?: string) =>
     text(
       [
@@ -104,7 +100,7 @@ export function mcpHandler(env: Env, userId: string, admin: boolean, origin: str
       },
       async (draft) => {
         const review = reviewDraft(draft)
-        const no = refuse(draft, review)
+        const no = refuse(review)
         if (no) return no
         if (!(await env.WRITE_LIMIT.limit({ key: userId })).success)
           return failed("Not saved. Too many changes at once. Wait a minute, then try again.")
@@ -164,7 +160,7 @@ export function mcpHandler(env: Env, userId: string, admin: boolean, origin: str
         if (!parsed.success) return failed(`Not saved.\n${z.prettifyError(parsed.error)}`)
 
         const review = reviewDraft(parsed.data)
-        const no = refuse(parsed.data, review)
+        const no = refuse(review)
         if (no) return no
         if (!(await store.save(id, revision, parsed.data, admin))) return stale
         const again = lesson.publishedAt && !admin
