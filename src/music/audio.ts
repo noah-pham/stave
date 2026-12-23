@@ -53,6 +53,13 @@ function sampleName(midi: number, velocity: number) {
   return { cal, layer: layerFor(velocity), name: `${cal.root}-${layerFor(velocity)}` }
 }
 
+type Calibration = (typeof keys)[number]
+
+const speedOf = (midi: number, cal: Calibration) => 2 ** ((midi - cal.root + cal.tune / 100) / 12)
+
+const levelOf = (velocity: number, cal: Calibration, layer: number) =>
+  (0.012 + 0.72 * velocity ** 1.48) * 10 ** (cal.gains[layer - 1] / 20)
+
 function loadSample(name: string): Promise<void> {
   if (buffers.has(name)) return Promise.resolve()
   let job = loading.get(name)
@@ -71,6 +78,8 @@ function loadSample(name: string): Promise<void> {
 }
 
 export const VELOCITY = { note: 0.8, chord: 0.6 }
+const LIVE_VELOCITY = { soft: 0.35, middle: 0.62, loud: 0.95 }
+const HELD_SYNTH_SECONDS = 1.2
 
 export function preloadMidis(midis: Iterable<number>, velocities = [VELOCITY.note, VELOCITY.chord]) {
   const names = new Set<string>()
@@ -85,6 +94,46 @@ export function playMidi(midi: number, when = 0, duration = 1.2, velocity = VELO
   whenAwake(() => strike(midi, when, duration, velocity))
 }
 
+export function preloadKeyboard(lessonMidis: Iterable<number>) {
+  const everyKey = keys.map((_, i) => i + 21)
+  const { soft, middle, loud } = LIVE_VELOCITY
+  return preloadMidis(lessonMidis, [middle, soft, loud]).then(() => preloadMidis(everyKey, [middle]))
+}
+
+export function holdMidi(midi: number, velocity: number): () => void {
+  let damp: (() => void) | null = null
+  let released = false
+  whenAwake(() => {
+    if (!released) damp = strikeHeld(midi, velocity)
+  }, true)
+  return () => {
+    released = true
+    damp?.()
+    damp = null
+  }
+}
+
+function strikeHeld(midi: number, velocity: number): () => void {
+  const ac = getAudioContext()
+  const { instrument, synthOut } = pianoOn(ac)
+  if (midi >= 21 && midi <= 108) {
+    const wanted = sampleName(midi, velocity)
+    const { cal } = wanted
+    const layer = [wanted.layer, ...SHIPPED_LAYERS].find((l) => buffers.has(`${cal.root}-${l}`))
+    if (layer !== wanted.layer) void loadSample(wanted.name)
+    if (layer) {
+      return instrument.hold({
+        sample: `${cal.root}-${layer}`,
+        speed: speedOf(midi, cal),
+        level: levelOf(velocity, cal, layer),
+        decay: cal.release,
+      })
+    }
+  }
+  const voice = synthVoice(synthOut, midi, ac.currentTime, HELD_SYNTH_SECONDS, velocity)
+  return () => dampSynth(voice, ac.currentTime, velocity)
+}
+
 function strike(midi: number, when: number, duration: number, velocity: number) {
   const ac = getAudioContext()
   const { instrument, synthOut } = pianoOn(ac)
@@ -92,13 +141,12 @@ function strike(midi: number, when: number, duration: number, velocity: number) 
   if (midi >= 21 && midi <= 108) {
     const { cal, layer, name } = sampleName(midi, velocity)
     if (buffers.has(name)) {
-      const trim = 10 ** (cal.gains[layer - 1] / 20)
       instrument.schedule(
         {
           time: delay,
           sample: name,
-          speed: 2 ** ((midi - cal.root + cal.tune / 100) / 12),
-          level: (0.012 + 0.72 * velocity ** 1.48) * trim,
+          speed: speedOf(midi, cal),
+          level: levelOf(velocity, cal, layer),
           offset: 0,
           length: Infinity,
           release: delay + duration,
@@ -127,6 +175,15 @@ const PARTIALS = [
 ]
 
 function playSynth(out: GainNode, midi: number, t0: number, duration: number, velocity: number) {
+  dampSynth(synthVoice(out, midi, t0, duration, velocity), t0 + duration, velocity)
+}
+
+function dampSynth(voice: GainNode, at: number, velocity: number) {
+  voice.gain.setValueAtTime(velocity * 0.32, at)
+  voice.gain.exponentialRampToValueAtTime(0.0001, at + 0.35)
+}
+
+function synthVoice(out: GainNode, midi: number, t0: number, duration: number, velocity: number) {
   const ac = out.context
   const freq = midiToFreq(midi)
   const ring = Math.min(4, Math.max(0.9, duration + 2.2 - (midi - 48) / 24))
@@ -146,7 +203,5 @@ function playSynth(out: GainNode, midi: number, t0: number, duration: number, ve
     osc.start(t0)
     osc.stop(t0 + ring * p.decay + 0.05)
   }
-  const end = t0 + duration
-  voice.gain.setValueAtTime(velocity * 0.32, end)
-  voice.gain.exponentialRampToValueAtTime(0.0001, end + 0.35)
+  return voice
 }

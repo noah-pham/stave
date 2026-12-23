@@ -1,13 +1,16 @@
 import { useRef, type ReactNode } from "react"
-import { CircleHalfIcon, PianoKeysIcon, SpeakerHighIcon, XCircleIcon } from "@/components/icons"
+import { CircleHalfIcon, MicrophoneIcon, PianoKeysIcon, SpeakerHighIcon, XCircleIcon } from "@/components/icons"
 import { Dialog } from "radix-ui"
 import { canUse3D } from "@/components/piano/stage/support"
 import { ScrollPane } from "@/components/ScrollPane"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import type { ListenState } from "@/features/listen/useListening"
+import type { ListenState, SetupStart } from "@/features/listen/useListening"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import { isIOS } from "@/lib/platform"
 import { cn } from "@/lib/utils"
+import { midiSupported, useMidi } from "@/listen/midi"
+import { keyboardSounds, setKeyboardSounds } from "@/settings/keyboardSound"
 import { setSetting, useSettings } from "@/settings/settings"
 import { ChoiceRow, SettingRow, SettingsGroup, SwitchRow } from "./controls"
 
@@ -17,7 +20,7 @@ type Props = {
   listenState: ListenState
   onToggleSound: () => void
   onToggleListening: () => void
-  onOpenSetup: () => void
+  onOpenSetup: (start: SetupStart) => void
 }
 
 type Section = { id: string; title: string; icon: typeof PianoKeysIcon; rows: ReactNode }
@@ -62,7 +65,8 @@ type BodyProps = Omit<Props, "open" | "onOpenChange"> & { sideBySide: boolean }
 function SettingsBody({ sideBySide, ...listening }: BodyProps) {
   const sections: Section[] = [
     { id: "keys", title: "Keys", icon: PianoKeysIcon, rows: <KeysRows /> },
-    { id: "sound", title: "Sound", icon: SpeakerHighIcon, rows: <SoundRows {...listening} /> },
+    { id: "sound", title: "Sound", icon: SpeakerHighIcon, rows: <SoundRows onToggleSound={listening.onToggleSound} /> },
+    { id: "piano", title: "Your piano", icon: MicrophoneIcon, rows: <PianoRows {...listening} /> },
     { id: "look", title: "Look", icon: CircleHalfIcon, rows: <LookRows /> },
   ]
 
@@ -172,8 +176,8 @@ function KeysRows() {
   )
 }
 
-function SoundRows({ listenState, onToggleSound, onToggleListening, onOpenSetup }: Omit<BodyProps, "sideBySide">) {
-  const { sound, speed, advance } = useSettings()
+function SoundRows({ onToggleSound }: Pick<BodyProps, "onToggleSound">) {
+  const { sound, speed } = useSettings()
   return (
     <>
       <SwitchRow title="Sound" detail="Hear the piano in the app." checked={sound === "on"} onChange={onToggleSound} />
@@ -187,20 +191,60 @@ function SoundRows({ listenState, onToggleSound, onToggleListening, onOpenSetup 
         ]}
         onChange={(value) => setSetting("speed", value)}
       />
+    </>
+  )
+}
+
+function keyboardDetail(keyboard?: string) {
+  if (keyboard) return `${keyboard} is connected.`
+  if (midiSupported) return "Connect a keyboard or digital piano."
+  return isIOS ? "iPhone and iPad can’t connect one here." : "Needs Chrome, Edge or Firefox."
+}
+
+function PianoRows({ listenState, onToggleListening, onOpenSetup }: Omit<BodyProps, "sideBySide" | "onToggleSound">) {
+  const settings = useSettings()
+  const { keyboards } = useMidi()
+  return (
+    <>
       <SwitchRow
         title="Listen to my piano"
-        detail="Use the microphone to check your notes."
+        detail="Check your notes as you play."
         checked={listenState !== "off"}
         onChange={onToggleListening}
       />
       <SwitchRow
         title="Move on by itself"
         detail="Start the next step when you finish one."
-        checked={advance === "on"}
+        checked={settings.advance === "on"}
         onChange={(on) => setSetting("advance", on ? "on" : "off")}
       />
-      <SettingRow title="Piano setup" detail="Tune listening to your piano and room.">
-        <Button variant="outline" className="h-9 rounded-lg px-3 text-[13px]" onClick={onOpenSetup}>
+      <SettingRow title="MIDI keyboard" detail={keyboardDetail(keyboards[0])}>
+        {midiSupported && (
+          <Button
+            variant="outline"
+            className="h-9 rounded-lg px-3 text-[13px]"
+            onClick={() => onOpenSetup("midi")}
+            aria-label={keyboards.length ? "Set up MIDI keyboard" : "Connect MIDI keyboard"}
+          >
+            {keyboards.length ? "Set up" : "Connect"}
+          </Button>
+        )}
+      </SettingRow>
+      {midiSupported && settings.keyboard !== "unset" && (
+        <SwitchRow
+          title="Keyboard sound"
+          detail="Turn off if you hear every note twice."
+          checked={keyboardSounds(settings)}
+          onChange={setKeyboardSounds}
+        />
+      )}
+      <SettingRow title="Microphone" detail="Tune listening to your piano and room.">
+        <Button
+          variant="outline"
+          className="h-9 rounded-lg px-3 text-[13px]"
+          onClick={() => onOpenSetup("mic")}
+          aria-label="Set up microphone"
+        >
           Set up
         </Button>
       </SettingRow>

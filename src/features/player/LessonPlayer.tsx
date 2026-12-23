@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowRightIcon } from "@/components/icons"
+import { ArrowRightIcon, PianoKeysIcon } from "@/components/icons"
 import { CheckMark } from "@/components/piano/CheckMark"
 import { PianoKeys } from "@/components/piano/PianoKeys"
 import type { StagePlayback } from "@/components/piano/stage/Piano3D"
@@ -209,7 +209,12 @@ export function LessonPlayer({ lesson, onExit }: Props) {
     [followIndex, showFeedback, spellKey, stepIndex],
   )
 
-  const listen = useListening({ seq: expectedSeq, index: followIndex, onAdvance, onFeedback })
+  const onKeyboardPress = useCallback(() => {
+    if (playing) stopPlayback()
+  }, [playing, stopPlayback])
+
+  const listen = useListening({ seq: expectedSeq, index: followIndex, onAdvance, onFeedback, onKeyboardPress })
+  const listeningPaused = !!stagePlayback && listen.source !== "midi"
   useEffect(() => {
     if (listen.engineNote) showFeedback(listen.engineNote, "warn", 4500)
   }, [listen.engineNote, showFeedback])
@@ -511,16 +516,23 @@ export function LessonPlayer({ lesson, onExit }: Props) {
             toggleSidebar(!sidebarOpen)
           }}
           listenState={listen.state}
-          listenIcon={listensInHeader && <ListeningIcon listen={listen} feedback={feedback} className="size-[18px]" />}
+          listenIcon={
+            listensInHeader ? (
+              <ListeningIcon listen={listen} feedback={feedback} className="size-[18px]" />
+            ) : (
+              listen.source === "midi" && <PianoKeysIcon className="size-[18px]" />
+            )
+          }
           listenStatus={
             listensInHeader && (
               <ListeningStatus
-                {...{ listen, feedback, paused: !!stagePlayback }}
+                {...{ listen, feedback, paused: listeningPaused }}
                 className="ml-1.5 shrink-0 max-w-[45%] text-[13px] whitespace-nowrap"
               />
             )
           }
           onToggleListening={() => void listen.toggle()}
+          invitesPiano={!listen.known}
           soundOn={soundOn}
           onToggleSound={toggleSound}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -624,7 +636,7 @@ export function LessonPlayer({ lesson, onExit }: Props) {
 
       <div className="relative flex h-[clamp(100px,40dvh,300px)] short:landscape:h-[max(92px,38dvh,min(44dvh,100dvh-178px))] shrink-0 flex-col bg-(--key-panel) portrait:h-[calc(clamp(224px,39dvh,340px)+env(safe-area-inset-bottom))]">
         {soundOn && <SoundNotice onRestart={() => playMoment(step, moment)} />}
-        {!listensInHeader && <ListeningBar listen={listen} feedback={feedback} paused={!!stagePlayback} />}
+        {!listensInHeader && <ListeningBar listen={listen} feedback={feedback} paused={listeningPaused} />}
         <div className="min-h-0 flex-1">
           <PianoKeys
             from={lowestKey}
@@ -646,8 +658,9 @@ export function LessonPlayer({ lesson, onExit }: Props) {
         <TurnSideways moved={stepIndex !== openedAt || moment > 0} />
       </div>
 
-      {listen.setupOpen && (
+      {listen.setup && (
         <PianoSetup
+          start={listen.setup}
           onClose={listen.closeSetup}
           onDone={(r) => {
             listen.closeSetup()
@@ -658,7 +671,7 @@ export function LessonPlayer({ lesson, onExit }: Props) {
       )}
 
       <SettingsDialog
-        open={settingsOpen && !listen.setupOpen}
+        open={settingsOpen && !listen.setup}
         onOpenChange={setSettingsOpen}
         listenState={listen.state}
         onToggleSound={toggleSound}

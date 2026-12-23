@@ -3,41 +3,50 @@ import type { Expected, Heard } from "@/listen/judge"
 import type { KeyFlash } from "@/listen/follower"
 import { Listener, type Engine, type Source } from "@/listen/listener"
 import { MicFailure, micErrorText } from "@/listen/mic"
-import { findMidiKeyboards } from "@/listen/midi"
+import { connectMidi, useMidi } from "@/listen/midi"
 import { loadModel } from "@/listen/mlClient"
 import { loadProfile, type PianoProfile } from "@/listen/profile"
+import { preloadKeyboard } from "@/music/audio"
 import { wakeAudio } from "@/music/session"
+import { keyboardSounds } from "@/settings/keyboardSound"
+import { setSetting, useSettings } from "@/settings/settings"
 import { createLevel } from "./level"
+import { usePlayedNotes } from "./usePlayedNotes"
 
 export type ListenState = "off" | "starting" | "on"
+export type SetupStart = "choose" | Source
 
 type Options = {
   seq: (Expected | null)[]
   index: number
   onAdvance: (to: number, skipped: number) => void
   onFeedback: (h: Heard) => void
+  onKeyboardPress: () => void
 }
 
 const RIGHT_KEY_MS = 220
 const WRONG_KEY_MS = 650
 
-export function useListening({ seq, index, onAdvance, onFeedback }: Options) {
+export function useListening({ seq, index, onAdvance, onFeedback, onKeyboardPress }: Options) {
   const [state, setState] = useState<ListenState>("off")
   const [source, setSource] = useState<Source | null>(null)
   const [level] = useState(createLevel)
   const [flashes, setFlashes] = useState<Map<number, "ok" | "wrong">>(new Map())
-  const [setupOpen, setSetupOpen] = useState(false)
+  const [setup, setSetup] = useState<SetupStart | null>(null)
   const [error, setError] = useState("")
   const [engine, setEngine] = useState<Engine | null>(null)
   const [engineNote, setEngineNote] = useState("")
+  const settings = useSettings()
+  const midi = useMidi()
+  const playedNotes = usePlayedNotes(keyboardSounds(settings))
   const listener = useRef<Listener | null>(null)
-  const callbacks = useRef({ onAdvance, onFeedback })
+  const callbacks = useRef({ onAdvance, onFeedback, onKeyboardPress })
   const followRef = useRef({ seq, index })
   const flashTimers = useRef(new Map<number, number>())
 
   useEffect(() => {
-    callbacks.current = { onAdvance, onFeedback }
-  }, [onAdvance, onFeedback])
+    callbacks.current = { onAdvance, onFeedback, onKeyboardPress }
+  }, [onAdvance, onFeedback, onKeyboardPress])
 
   useEffect(() => {
     followRef.current = { seq, index }
@@ -86,7 +95,18 @@ export function useListening({ seq, index, onAdvance, onFeedback }: Options) {
       listener.current?.stop()
       setError("")
       setState("starting")
+      if (src === "midi") {
+        setSetting("keyboard", "on")
+        void preloadKeyboard(followRef.current.seq.flatMap((e) => e?.notes ?? []))
+      } else if (settings.keyboard === "on") setSetting("keyboard", "off")
       const l = new Listener(src, {
+        keyboard: {
+          ...playedNotes,
+          onNoteOn: (key, velocity) => {
+            callbacks.current.onKeyboardPress()
+            playedNotes.onNoteOn(key, velocity)
+          },
+        },
         onAdvance: (to, skipped) => callbacks.current.onAdvance(to, skipped),
         onFeedback: (h) => callbacks.current.onFeedback(h),
         onKeys: flash,
@@ -113,27 +133,43 @@ export function useListening({ seq, index, onAdvance, onFeedback }: Options) {
         l.stop()
         if (listener.current === l) listener.current = null
         setState("off")
+        if (src === "midi") {
+          setSetting("keyboard", "off")
+          setError("Your browser didn’t allow the MIDI keyboard. Allow MIDI for this site, then try again.")
+          return
+        }
         setError(e instanceof MicFailure ? micErrorText(e.reason) : "Listening didn't start. Try again.")
       }
     },
-    [flash, level, stop],
+    [flash, level, playedNotes, settings.keyboard, stop],
   )
 
   const toggle = useCallback(async () => {
     if (state !== "off") {
+      if (source === "midi") setSetting("keyboard", "off")
       stop()
       return
     }
     wakeAudio()
-    const keyboards = await findMidiKeyboards()
+    const { keyboards } = await connectMidi()
     if (keyboards.length) {
       void begin("midi", null)
       return
     }
     const profile = loadProfile()
     if (profile) void begin("mic", profile)
-    else setSetupOpen(true)
-  }, [begin, state, stop])
+    else setSetup(settings.keyboard === "unset" ? "choose" : "midi")
+  }, [begin, settings.keyboard, source, state, stop])
+
+  const reconnects = settings.keyboard === "on"
+  useEffect(() => {
+    if (reconnects) void connectMidi()
+  }, [reconnects])
+
+  const plugged = midi.keyboards.length > 0
+  useEffect(() => {
+    if (reconnects && plugged && state === "off" && !setup) void begin("midi", null)
+  }, [begin, plugged, reconnects, setup, state])
 
   const pauseFor = useCallback((seconds: number) => listener.current?.pauseFor(seconds) ?? 0, [])
 
@@ -159,12 +195,14 @@ export function useListening({ seq, index, onAdvance, onFeedback }: Options) {
     stop,
     begin,
     pauseFor,
-    setupOpen,
-    openSetup: () => {
+    known: state !== "off" || settings.keyboard !== "unset" || !!loadProfile(),
+    unplugged: source === "midi" && !plugged,
+    setup,
+    openSetup: (start: SetupStart) => {
       stop()
-      setSetupOpen(true)
+      setSetup(start)
     },
-    closeSetup: () => setSetupOpen(false),
+    closeSetup: () => setSetup(null),
   }
 }
 

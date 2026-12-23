@@ -17,6 +17,8 @@ describe("settings", () => {
       speed: "slow",
       sound: "on",
       advance: "on",
+      keyboard: "unset",
+      keyboardSound: "on",
       theme: "system",
     })
   })

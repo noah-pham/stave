@@ -100,7 +100,8 @@ interface Listener { start(): Promise<void>; stop(): void; expect(e: Expected): 
 | `src/listen/judge.ts` | Lesson verdicts: match / wrong / missing; rolled chords, held chords, overtones, a strike never counts twice |
 | `src/listen/expected.ts` | What a lesson moment expects (RH notes + freshly struck LH chord; held chords allowed) |
 | `src/listen/mic.ts`, `capture.worklet.ts` | Raw mic (speech processing off) through a tiny AudioWorklet |
-| `src/listen/midi.ts` | Web MIDI digital pianos; never prompts unless asked |
+| `src/listen/midi.ts` | Web MIDI keyboards; never prompts unless asked, reconnects after unplugging |
+| `src/music/live.ts` | Sounds the keys played on a MIDI keyboard until they and the pedal are let go; can be switched off for pianos with their own sound |
 | `src/listen/listener.ts` | One interface for mic and MIDI; pauses while "Hear it" plays (on iPhone the mic is released so sound stays on the loudspeaker) |
 | `src/features/listen/PianoSetup.tsx` | The 30-second setup: allow mic, 3 s quiet, middle C, A4, saved per device |
 | `LessonPlayer.tsx` | Mic button in the top bar, status line above the keys, keys glow blue when right and soft red when wrong, auto-advance note by note; at the end of a step the Next button glows and waits for you |
