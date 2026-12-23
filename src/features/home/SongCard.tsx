@@ -39,7 +39,7 @@ export function SongCard({ song }: { song: LessonSummary }) {
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col px-2 pt-3 pb-2 lg:px-3 lg:pt-4 lg:pb-3">
-        <h3 className="line-clamp-2 font-serif text-[1.375rem] leading-[1.15] font-medium text-balance wrap-anywhere lg:text-[1.75rem]">
+        <h3 className="-mb-[0.15em] line-clamp-2 pb-[0.15em] font-serif text-[1.375rem] leading-[1.15] font-medium text-balance wrap-anywhere lg:text-[1.75rem]">
           {song.title}
         </h3>
         <p className="mt-1 truncate text-sm text-ink-muted lg:text-[0.9375rem]">{song.composer}</p>
