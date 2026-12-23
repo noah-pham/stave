@@ -10,12 +10,15 @@ import { useSettings } from "@/settings/settings"
 import { SetupPage, SetupTitle } from "./SetupLayout"
 import { usePlayedNotes } from "./usePlayedNotes"
 
+const QUIET_KEYBOARD_MS = 8000
+
 type Props = { onDone: () => void; onUseMicrophone: () => void }
 
 export function MidiSetup({ onDone, onUseMicrophone }: Props) {
   const midi = useMidi()
   const [asking, setAsking] = useState(true)
   const [heard, setHeard] = useState<number | null>(null)
+  const [quiet, setQuiet] = useState(false)
   const sounds = keyboardSounds(useSettings())
   const playedNotes = usePlayedNotes(sounds)
   const plugged = midi.status === "ready" && midi.keyboards.length > 0
@@ -35,8 +38,11 @@ export function MidiSetup({ onDone, onUseMicrophone }: Props) {
       },
     })
     input.start()
+    const timer = window.setTimeout(() => setQuiet(true), QUIET_KEYBOARD_MS)
     return () => {
+      window.clearTimeout(timer)
       input.stop()
+      setQuiet(false)
       setHeard(null)
     }
   }, [playedNotes, plugged])
@@ -68,11 +74,13 @@ export function MidiSetup({ onDone, onUseMicrophone }: Props) {
       <p className="max-w-[56ch] text-ink-muted text-pretty">{body}</p>
       {plugged && (
         <>
-          <p role="status" className="flex min-h-6 items-center gap-1.5 text-sm text-olive-text">
-            {heard !== null && (
-              <>
+          <p role="status" className="min-h-6 max-w-[56ch] text-sm text-pretty text-ink-muted">
+            {heard !== null ? (
+              <span className="flex items-center gap-1.5 text-olive-text">
                 <CheckIcon className="size-4" /> That was {midiName(heard)}. It works.
-              </>
+              </span>
+            ) : (
+              quiet && "Nothing yet? Close other music apps, then unplug your keyboard and plug it back in."
             )}
           </p>
           <div className="mt-1 max-w-md">

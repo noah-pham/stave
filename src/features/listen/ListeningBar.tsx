@@ -35,7 +35,7 @@ export function ListeningBar({ listen, feedback, paused }: Props) {
             variant="ghost"
             size="sm"
             className="-mr-2 h-7 shrink-0 gap-1.5 px-2 text-[13px] font-normal text-ink-muted"
-            onClick={() => listen.openSetup(listen.source!)}
+            onClick={() => listen.openSetup(listen.source === "midi" ? "midi" : "choose")}
             aria-label="Piano setup"
           >
             <SlidersHorizontalIcon className="size-4" /> <span className="hidden sm:inline">Piano setup</span>
