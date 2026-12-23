@@ -21,7 +21,7 @@ export const merryChristmasMrLawrenceDraft: Draft = {
   tempo: 100,
   level: "early",
   story: "A few quiet notes turn around in the cold air, hang there, and turn again.",
-  scene: "winter",
+  scene: "palms",
   source:
     "The first eight bars of the main theme, checked against two independent transcriptions. The left hand keeps the lowest note of each chord and the fifth above it. The bell-like introduction and the octave doublings are left out.",
   phrases: {

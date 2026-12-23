@@ -24,7 +24,7 @@ export const friendInMeDraft: Draft = {
   tempo: 112,
   level: "early",
   story: "An old friend leans on the piano and hums. Relaxed, a bit wobbly, and always there.",
-  scene: "dusk",
+  scene: "toys",
   source:
     "The first verse, moved to C major. The notes match three transcriptions, and the rhythm matches two. The left hand is our own: two notes for each chord. The words are not included.",
   phrases: {
