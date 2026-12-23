@@ -4,9 +4,13 @@ import { describe, expect, it } from "vitest"
 import { lessons } from ".."
 import { carolOfTheBells, carolOfTheBellsDraft } from "../carol-of-the-bells"
 import { clairDeLune, clairDeLuneDraft } from "../clair-de-lune"
+import { featherTheme, featherThemeDraft } from "../feather-theme"
+import { friendInMe, friendInMeDraft } from "../friend-in-me"
 import { furElise, furEliseDraft } from "../fur-elise"
 import { inTheBleakMidwinter, inTheBleakMidwinterDraft } from "../in-the-bleak-midwinter"
+import { merryChristmasMrLawrence, merryChristmasMrLawrenceDraft } from "../merry-christmas-mr-lawrence"
 import { silentNight, silentNightDraft } from "../silent-night"
+import { summerKikujiro, summerKikujiroDraft } from "../summer-kikujiro"
 import { succession } from "../succession"
 import { minecraftCalm, minecraftCalmDraft } from "../minecraft-calm"
 import type { Lesson } from "../types"
@@ -21,6 +25,10 @@ describe("built-in lessons", () => {
     ["Silent Night", silentNightDraft],
     ["In the Bleak Midwinter", inTheBleakMidwinterDraft],
     ["Clair de Lune", clairDeLuneDraft],
+    ["Merry Christmas Mr. Lawrence", merryChristmasMrLawrenceDraft],
+    ["Summer", summerKikujiroDraft],
+    ["Feather Theme", featherThemeDraft],
+    ["You've Got a Friend in Me", friendInMeDraft],
     ["Minecraft Calm", minecraftCalmDraft],
   ])("%s passes every check an agent's lesson has to pass", (_, draft) => {
     expect(draftSchema.safeParse(draft).error).toBeUndefined()
@@ -110,6 +118,25 @@ describe("built-in lessons", () => {
     expect(fingersIn(clairDeLune, "second-tune", "rh")).toBe("343532322321343532322321")
     expect(fingersIn(clairDeLune, "glow", "lh")).toBe("42424242")
     expect(fingersIn(clairDeLune, "chords-four", "lh")).toBe("532532532")
+    expect(fingersIn(merryChristmasMrLawrence, "place", "rh")).toBe("12345")
+    expect(fingersIn(merryChristmasMrLawrence, "turn", "rh")).toBe("34313343454")
+    expect(fingersIn(merryChristmasMrLawrence, "sink", "rh")).toBe("343124321")
+    expect(fingersIn(merryChristmasMrLawrence, "rest", "rh")).toBe("343211234")
+    expect(fingersIn(merryChristmasMrLawrence, "roll-left", "lh")).toBe("521521")
+    expect(fingersIn(summerKikujiro, "place", "rh")).toBe("1234")
+    expect(fingersIn(summerKikujiro, "skip", "rh")).toBe("123432344")
+    expect(fingersIn(summerKikujiro, "sky", "rh")).toBe("34555553134")
+    expect(fingersIn(summerKikujiro, "high", "rh")).toBe("33333521")
+    expect(fingersIn(summerKikujiro, "far-left", "lh")).toBe("5151")
+    expect(fingersIn(featherTheme, "place", "rh")).toBe("1235")
+    expect(fingersIn(featherTheme, "float", "rh")).toBe("123313531")
+    expect(fingersIn(featherTheme, "land", "rh")).toBe("3455313421")
+    expect(fingersIn(featherTheme, "up-left", "lh")).toBe("5151")
+    expect(fingersIn(friendInMe, "place", "rh")).toBe("1345")
+    expect(fingersIn(friendInMe, "slow", "rh")).toBe("534133421")
+    expect(fingersIn(friendInMe, "tumble", "rh")).toBe("23543212314")
+    expect(fingersIn(friendInMe, "lean-left", "lh")).toBe("313131")
+    expect(fingersIn(friendInMe, "promise-left", "lh")).toBe("31515151")
   })
 
   it("Clair de Lune fills every bar of 9/8", () => {
@@ -127,6 +154,10 @@ describe("built-in lessons", () => {
     ["Carol of the Bells", carolOfTheBells, 36 * 3],
     ["Silent Night", silentNight, 12 * 3],
     ["In the Bleak Midwinter", inTheBleakMidwinter, 16 * 4],
+    ["Merry Christmas Mr. Lawrence", merryChristmasMrLawrence, 8 * 4],
+    ["Summer", summerKikujiro, 10 * 4],
+    ["Feather Theme", featherTheme, 15 * 4],
+    ["You've Got a Friend in Me", friendInMe, 14 * 4],
   ])("plays every bar of %s in full", (_, lesson, beats) => {
     const all = flatten(lesson).find((s) => s.step.id === "all")!.step
     expect(all.sequence!.reduce((sum, m) => sum + m.beats!, 0)).toBe(beats)
