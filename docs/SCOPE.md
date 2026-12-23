@@ -121,6 +121,14 @@ D♭ major, 9/8. The right hand plays the top line only; the left hand plays the
 
 G minor, 3/4, 36 bars. The right hand plays the top voice as written. The left hand plays the lower voices, an octave down in bars 5 to 12, with some inner notes left out. Every note was checked against two separate transcriptions, a [flute trio](https://www.flutetunes.com/tunes.php?id=232) and the [choir score](https://playablenotes.com/easy-piano/carol-of-the-bells).
 
+***Silent Night*** (Franz Xaver Gruber, one verse): `src/lessons/silent-night.ts`.
+
+C major, 6/8, 12 bars, white keys only. The tune is the form sung today and matches the [Mutopia hymn setting](https://www.ibiblio.org/mutopia/cgibin/piece-info.cgi?id=1295) and the Essen folk song collection. A few split or evened-out notes in the folk song version are left as the hymn has them. The left hand is our own: three chords that sit under one hand, first held, then rocking.
+
+***In the Bleak Midwinter*** (Gustav Holst's tune *Cranham*, first verse): `src/lessons/in-the-bleak-midwinter.ts`.
+
+F major, 4/4, 16 bars. The tune matches [three](https://hymnary.org/tune/cranham_holst) [transcriptions](https://w.mfiles.co.uk/scores/in-the-bleak-midwinter.htm). The left hand plays two notes from the lower voices for each chord, without the passing notes. Two of those notes are an alto note an octave down.
+
 ***Succession*** (Nicholas Britell)
 
 Key C minor, 4/4, about 70 bpm. Taught exactly as the video does, right hand an octave lower:

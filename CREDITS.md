@@ -20,6 +20,8 @@ Stave's own code is [MIT](LICENSE). It stands on this work, which keeps its own 
 
 - *Für Elise* is by Ludwig van Beethoven and in the public domain.
 - *Carol of the Bells* is Mykola Leontovych's *Shchedryk*, in the public domain. The arrangement for two hands is our own. The later English words are not used.
+- *Silent Night* is by Franz Xaver Gruber and in the public domain. The tune follows the [Mutopia Project](https://www.mutopiaproject.org) hymn setting, also public domain. The left hand is our own.
+- *In the Bleak Midwinter* is by Gustav Holst and in the public domain. The arrangement for two hands is our own.
 - *Clair de Lune* is by Claude Debussy and in the public domain. The notes come from the [Mutopia Project](https://www.mutopiaproject.org) edition, also public domain.
 - *Succession (Main Title Theme)* is by Nicholas Britell. The lesson follows the approach of the Milestone Music video. The music belongs to its rights holders, and Stave's MIT licence does not cover it.
 - *Minecraft* (*Calm 1*) is by C418, from the *Minecraft* soundtrack. The lesson follows an arrangement by SCAMPER and the approach of the Amosdoll Music video. The music, and the *Minecraft* scene on its cover (`public/lessons/minecraft-calm-*.webp`), belong to their rights holders, and Stave's MIT licence does not cover them.
