@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils"
 import { isBlack, midiName } from "@/music/notes"
 import { CheckMark } from "../CheckMark"
 import { isQuiet, type Hand, type KeyMark } from "../Keyboard"
+import type { HandMove } from "../moves"
+import { MoveTrail } from "../MoveTrail"
 
 type Label = { midi: number; text: string; mark?: KeyMark; correct?: boolean }
 
@@ -12,6 +14,7 @@ const LEAVE_MS = 140
 const LIGHT: Record<Hand, string> = { rh: "text-[#ffb067]", lh: "text-[#c3cf7a]" }
 
 type Props = {
+  moves: HandMove[]
   marks?: Map<number, KeyMark>
   heard?: Map<number, "ok" | "wrong">
   from: number
@@ -20,14 +23,17 @@ type Props = {
   onChange: () => void
 }
 
-export function KeyLabels({ marks, heard, from, to, boxRef, onChange }: Props) {
+export function KeyLabels({ moves, marks, heard, from, to, boxRef, onChange }: Props) {
   const labels = useMemo(() => labelsFor(marks, heard, from, to), [marks, heard, from, to])
   const shown = useLeaving(labels)
 
-  useEffect(onChange, [shown, onChange])
+  useEffect(onChange, [shown, moves, onChange])
 
   return (
     <div ref={boxRef} className="key-rail pointer-events-none absolute inset-x-0 top-0 h-[26px]" aria-hidden>
+      {moves.map((move) => (
+        <MoveTrail key={`${move.hand} ${move.time}`} move={move} className={LIGHT[move.hand]} />
+      ))}
       {shown.map(({ label: { midi, text, mark, correct }, leaving }) => {
         const quiet = !correct && (!mark || isQuiet(mark))
         const held = !correct && mark?.state === "held"

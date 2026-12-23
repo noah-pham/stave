@@ -3,11 +3,12 @@ import { createStage, type Crop, type Stage } from "@openpiano/stage"
 import type { Angle } from "@openpiano/motion"
 import { cn } from "@/lib/utils"
 import type { Hand, KeyMark } from "../Keyboard"
+import { handMoves, MOVE_MS, movesAt } from "../moves"
 import { cropFor, keyAt, keyBackEdge, keyCentreAt, lerpCrop, whiteKeyWidth } from "./geometry"
 import { KeyLabels } from "./KeyLabels"
 import { fadeMarks } from "./marks"
 import { spreadLabels } from "./spread"
-import { planHands, type StageNote } from "./plan"
+import { planHands, withFingers, type StageNote } from "./plan"
 
 export type StagePlayback = { startedAt: number; from: number; until: number }
 
@@ -37,7 +38,7 @@ const AMOUNT: Record<KeyMark["state"], number> = { now: 0.92, held: 0.5, next: 0
 
 const DPR_CAP = 2
 const STRIKE = 0.16
-const STEP_MOVE_MS = 420
+const STRIKE_MOVE_MS = 220
 const FRAME_MS = 1000 / 60
 const LONGEST_FRAME_MS = 50
 const RAIL = { phone: 26, laptop: 38 }
@@ -138,13 +139,13 @@ export default function Piano3D({
         scene.t = Math.min(scene.playback.until, scene.playback.from + (now - scene.playback.startedAt) / 1000)
         busy = scene.t < scene.playback.until
       } else if (scene.anim) {
-        const k = Math.min(1, (now - scene.anim.start) / (scene.anim.dur * 1000))
+        const k = Math.max(0, Math.min(1, (now - scene.anim.start) / (scene.anim.dur * 1000)))
         scene.t = scene.anim.from + (scene.anim.to - scene.anim.from) * k
         if (k >= 1) scene.anim = null
         else busy = true
       }
       if (scene.cropTo) {
-        const k = scene.cropFrom ? Math.min(1, (now - scene.cropStart) / STEP_MOVE_MS) : 1
+        const k = scene.cropFrom ? Math.min(1, (now - scene.cropStart) / MOVE_MS) : 1
         const e = 1 - (1 - k) ** 3
         scene.crop = scene.cropFrom ? lerpCrop(scene.cropFrom, scene.cropTo, e) : scene.cropTo
         stage.setCrop(scene.crop)
@@ -201,10 +202,17 @@ export default function Piano3D({
       }
       box.style.transform = `translateY(${top}px)`
       const bottom = (top + scene.railHeight) / scene.height
-      const placed = (Array.from(box.children) as HTMLElement[]).map((el) => {
+      const placed = Array.from(box.querySelectorAll<HTMLElement>("[data-midi]")).map((el) => {
         const x = keyCentreAt(stage.camera, Number(el.dataset.midi), bottom) * scene.width
         el.style.transform = `translateX(${x}px)`
         return { el, x }
+      })
+      box.querySelectorAll<HTMLElement>("[data-from]").forEach((el) => {
+        const [start, end] = [el.dataset.from, el.dataset.to].map(
+          (midi) => keyCentreAt(stage.camera, Number(midi), bottom) * scene.width,
+        )
+        el.style.left = `${Math.min(start, end)}px`
+        el.style.width = `${Math.abs(end - start)}px`
       })
       const staying = placed.filter(({ el }) => !el.dataset.leaving)
       const texts = staying.map(({ el }) => el.firstElementChild as HTMLElement)
@@ -272,11 +280,13 @@ export default function Piano3D({
   }, [stage, view, from, to])
 
   const planned = useMemo(() => planHands(notes), [notes])
+  const allMoves = useMemo(() => handMoves(withFingers(notes, planned)), [notes, planned])
+  const moves = useMemo(() => movesAt(allMoves, cursor), [allMoves, cursor])
   const lastCursor = useRef(cursor)
   const firstNotes = useRef(true)
   useEffect(() => {
     if (!stage) return
-    stage.setNotes(planned, firstNotes.current || reducedMotion() ? 0 : STEP_MOVE_MS)
+    stage.setNotes(planned, firstNotes.current || reducedMotion() ? 0 : MOVE_MS)
     firstNotes.current = false
     lastCursor.current = cursor
     sceneRef.current.anim = null
@@ -294,11 +304,13 @@ export default function Piano3D({
     if (reducedMotion()) {
       scene.t = cursor
     } else {
-      stage.transition(220)
-      scene.anim = { from: Math.max(0, cursor - STRIKE), to: cursor, start: performance.now(), dur: STRIKE }
+      const glide = moves.length ? MOVE_MS : STRIKE_MOVE_MS
+      const wait = moves.length ? MOVE_MS - STRIKE * 1000 : 0
+      stage.transition(glide)
+      scene.anim = { from: Math.max(0, cursor - STRIKE), to: cursor, start: performance.now() + wait, dur: STRIKE }
     }
     scene.kick()
-  }, [stage, cursor])
+  }, [stage, cursor, moves])
 
   useEffect(() => {
     if (!stage) return
@@ -363,7 +375,7 @@ export default function Piano3D({
         aria-label="Piano keyboard"
       />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[35%] bg-gradient-to-t from-[#040708] from-25% to-transparent upright:block" />
-      <KeyLabels marks={marks} heard={heard} from={from} to={to} boxRef={labelsRef} onChange={redraw} />
+      <KeyLabels moves={moves} marks={marks} heard={heard} from={from} to={to} boxRef={labelsRef} onChange={redraw} />
     </div>
   )
 }

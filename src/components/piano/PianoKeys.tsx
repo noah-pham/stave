@@ -62,7 +62,7 @@ export const PianoKeys = memo(function PianoKeys({
           heard={heard}
           onPress={onPress}
           keyHeight="calc(100% - env(safe-area-inset-bottom))"
-          fingering={showHand ? { notes, cursor, hands: ["lh", "rh"] } : undefined}
+          fingering={{ notes, cursor, hands: ["lh", "rh"], drawn: showHand }}
         />
       )}
     </div>

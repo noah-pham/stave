@@ -25,7 +25,7 @@ type Props = {
   onPress?: (midi: number) => void
   label?: string
   keyHeight?: number | string
-  fingering?: { notes: StageNote[]; cursor: number; hands: Hand[] }
+  fingering?: { notes: StageNote[]; cursor: number; hands: Hand[]; drawn: boolean }
   className?: string
 }
 

@@ -381,6 +381,37 @@
       opacity: 0;
     }
   }
+  .move-trail {
+    position: absolute;
+    inset-block: 0;
+    pointer-events: none;
+    animation: move-trail 420ms var(--ease-out) backwards;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 calc(var(--key, 20px) * -0.5) 0 0;
+      background:
+        linear-gradient(to right, transparent, currentColor) bottom / 100% 2px no-repeat,
+        linear-gradient(to right, transparent, color-mix(in oklab, currentColor 38%, transparent));
+    }
+  }
+  .move-trail-flat {
+    inset-block: 0 auto;
+    height: 16px;
+    &::before {
+      background: linear-gradient(to right, transparent, currentColor);
+    }
+    & .move-trail-head {
+      color: var(--on-hand);
+    }
+  }
+  .move-trail-head {
+    position: absolute;
+    inset-block: 0;
+    right: calc(var(--key, 20px) * 0.5);
+    height: 10px;
+    margin-block: auto;
+  }
   .key-light-black {
     width: calc(var(--key, 20px) * 0.4);
   }
@@ -395,6 +426,14 @@
   }
   .appear {
     animation: appear 260ms var(--ease-out) backwards;
+  }
+}
+@keyframes move-trail {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 -20px 0 0);
   }
 }
 @keyframes check-draw {
@@ -419,7 +458,8 @@
     scale: 1 !important;
     filter: none !important;
   }
-  .check-stroke {
+  .check-stroke,
+  .move-trail {
     animation: none;
   }
   *,
