@@ -92,7 +92,7 @@ export function LessonHeader({
           <Button
             variant="outline"
             onClick={onToggleListening}
-            className="mx-1 hidden h-8 rounded-full px-3 text-[13px] shadow-none roomy:inline-flex"
+            className="mx-1 hidden h-8 rounded-full px-3 text-[13px] shadow-none desk:inline-flex"
           >
             <PianoKeysIcon className="size-4" /> Connect piano
           </Button>
@@ -105,7 +105,7 @@ export function LessonHeader({
           aria-label={listenState === "off" ? "Listen to my piano" : "Stop listening"}
           title={listenState === "off" ? "Listen to my piano" : "Stop listening"}
           className={cn(
-            invitesPiano && "roomy:hidden",
+            invitesPiano && "desk:hidden",
             listenState !== "off" &&
               "bg-cobalt/10 text-cobalt hover:bg-cobalt/15 hover:text-cobalt dark:hover:bg-cobalt/20",
           )}
