@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react"
-import { GithubLogoIcon, MagnifyingGlassIcon, MoonIcon, SunIcon, XCircleIcon } from "@/components/icons"
+import { GitHubIcon, MagnifyingGlassIcon, MoonIcon, SunIcon, XCircleIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { AgentCard } from "@/features/library/AgentCard"
@@ -65,7 +65,7 @@ export function Home({ dark, onToggleDark }: Props) {
             </Button>
             <Button asChild variant="ghost" className="h-11 rounded-xl max-sm:w-11 max-sm:px-0">
               <a href="https://github.com/noah-pham/stave" target="_blank" rel="noreferrer">
-                <GithubLogoIcon />
+                <GitHubIcon />
                 <span className="max-sm:sr-only">GitHub</span>
               </a>
             </Button>

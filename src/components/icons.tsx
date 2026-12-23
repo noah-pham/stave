@@ -36,8 +36,6 @@ import downloadSimpleFill from "@phosphor-icons/core/fill/download-simple-fill.s
 import earBold from "@phosphor-icons/core/bold/ear-bold.svg?raw"
 import gearSix from "@phosphor-icons/core/regular/gear-six.svg?raw"
 import gearSixFill from "@phosphor-icons/core/fill/gear-six-fill.svg?raw"
-import githubLogo from "@phosphor-icons/core/regular/github-logo.svg?raw"
-import githubLogoFill from "@phosphor-icons/core/fill/github-logo-fill.svg?raw"
 import handBold from "@phosphor-icons/core/bold/hand-bold.svg?raw"
 import house from "@phosphor-icons/core/regular/house.svg?raw"
 import houseFill from "@phosphor-icons/core/fill/house-fill.svg?raw"
@@ -83,6 +81,7 @@ import warningOctagon from "@phosphor-icons/core/regular/warning-octagon.svg?raw
 import xBold from "@phosphor-icons/core/bold/x-bold.svg?raw"
 import xCircle from "@phosphor-icons/core/regular/x-circle.svg?raw"
 import xCircleFill from "@phosphor-icons/core/fill/x-circle-fill.svg?raw"
+import github from "@/assets/github.svg?raw"
 import "./icons.css"
 
 export type IconProps = Omit<ComponentProps<"svg">, "children">
@@ -131,7 +130,6 @@ export const DownloadSimpleIcon = (props: IconProps) => (
   <Icon {...props} outline={downloadSimple} filled={downloadSimpleFill} />
 )
 export const GearSixIcon = (props: IconProps) => <Icon {...props} outline={gearSix} filled={gearSixFill} />
-export const GithubLogoIcon = (props: IconProps) => <Icon {...props} outline={githubLogo} filled={githubLogoFill} />
 export const HouseIcon = (props: IconProps) => <Icon {...props} outline={house} filled={houseFill} />
 export const MagnifyingGlassIcon = (props: IconProps) => (
   <Icon {...props} outline={magnifyingGlass} filled={magnifyingGlassFill} />
@@ -177,3 +175,5 @@ export const RepeatIcon = (props: IconProps) => <Icon {...props} outline={repeat
 export const WarningIcon = (props: IconProps) => <Icon {...props} outline={warning} />
 export const WarningOctagonIcon = (props: IconProps) => <Icon {...props} outline={warningOctagon} />
 export const XIcon = (props: IconProps) => <Icon {...props} outline={xBold} />
+
+export const GitHubIcon = (props: IconProps) => <Icon {...props} viewBox="0 0 24 24" outline={github} />
