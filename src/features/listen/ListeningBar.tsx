@@ -30,12 +30,12 @@ export function ListeningBar({ listen, feedback, paused }: Props) {
           OK
         </Button>
       ) : (
-        listen.source !== "midi" && (
+        listen.source && (
           <Button
             variant="ghost"
             size="sm"
             className="-mr-2 h-7 shrink-0 gap-1.5 px-2 text-[13px] font-normal text-ink-muted"
-            onClick={listen.openSetup}
+            onClick={() => listen.openSetup(listen.source!)}
             aria-label="Piano setup"
           >
             <SlidersHorizontalIcon className="size-4" /> <span className="hidden sm:inline">Piano setup</span>
@@ -71,10 +71,11 @@ export function ListeningStatus({ listen, feedback, paused, className }: Props &
   )
 }
 
-const isHearing = (listen: Listening, paused: boolean) => listen.state === "on" && !paused
+const isHearing = (listen: Listening, paused: boolean) => listen.state === "on" && !paused && !listen.unplugged
 
 function statusText(listen: Listening, paused: boolean) {
   if (listen.state === "starting") return "Starting…"
   if (paused) return "Paused while Stave plays"
-  return listen.source === "midi" ? "Listening to your digital piano" : "Listening"
+  if (listen.unplugged) return "Keyboard unplugged. Plug it back in to carry on."
+  return listen.source === "midi" ? "Listening to your keyboard" : "Listening"
 }

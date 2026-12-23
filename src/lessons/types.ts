@@ -6,6 +6,7 @@ export type Moment = {
   rhBeats?: number
   hint?: string
   fingers?: Finger[]
+  leftFingers?: Finger[]
 }
 
 export type Choice = { label: string; detail?: string; goTo: string; again?: boolean }

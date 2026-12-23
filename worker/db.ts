@@ -37,6 +37,18 @@ const TABLES = [
     asked_at TEXT NOT NULL,
     declined TEXT
   )`,
+  `CREATE TABLE IF NOT EXISTS reach (
+    day TEXT NOT NULL,
+    lesson TEXT NOT NULL,
+    reports INTEGER NOT NULL,
+    opened INTEGER NOT NULL,
+    started INTEGER NOT NULL,
+    quarter INTEGER NOT NULL,
+    half INTEGER NOT NULL,
+    most INTEGER NOT NULL,
+    finished INTEGER NOT NULL,
+    PRIMARY KEY (day, lesson)
+  ) WITHOUT ROWID`,
   "CREATE INDEX IF NOT EXISTS people_joined ON people (joined_at DESC, id)",
   "CREATE INDEX IF NOT EXISTS lessons_library ON lessons (published_at DESC, id) WHERE published_at IS NOT NULL",
   "CREATE INDEX IF NOT EXISTS lessons_owner ON lessons (user_id, created_at DESC)",

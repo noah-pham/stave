@@ -9,6 +9,7 @@ export interface Env {
   SIGN_IN_LIMIT: RateLimit
   WRITE_LIMIT: RateLimit
   READ_LIMIT: RateLimit
+  COUNT_LIMIT: RateLimit
   ADMINS: string[]
   OAUTH_PROVIDER: OAuthHelpers
 }

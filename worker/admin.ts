@@ -2,6 +2,7 @@ import * as z from "zod"
 import type { Actions, Me, WaitingLesson } from "@/features/admin/types"
 import { isAdmin, type Env } from "./env"
 import { People } from "./people"
+import { Reach } from "./reach"
 import { cookie, SESSION } from "./signin"
 import { LessonStore, toPage, toSummary } from "./store"
 
@@ -61,6 +62,8 @@ export async function admin(request: Request, env: Env, url: URL): Promise<Answe
           }),
         ),
       ]
+    if (name === "reach")
+      return [await new Reach(env.LESSONS).list(Math.max(0, Math.trunc(Number(url.searchParams.get("days"))) || 0))]
     if (name === "waiting") {
       const queue = await store.waiting(PAGE)
       const askers = new Map(

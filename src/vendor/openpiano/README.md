@@ -25,6 +25,7 @@ Stave's changes are marked with `Stave:` comments:
   reflection.
 - `stage/materials.ts`: sample the baked plates with the full-frame camera
   (`uPlate`) and paint lesson colours into the keys (`uMarks`).
-- `audio/instrument.ts`: imports its two types from `audio/types.ts`.
+- `audio/instrument.ts`: imports its two types from `audio/types.ts`, and `hold`
+  sounds a key until it is let go.
 
 `stage/index.ts` also exports the `Crop` type. Everything else is unchanged, so a newer OpenPiano can be diffed in.

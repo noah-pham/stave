@@ -113,6 +113,38 @@ Note names use scientific pitch: `C4` is middle C, `Bb3`, `F#4`.
 
 ***Für Elise*** (Beethoven, bars 1 to 8) comes first: `src/lessons/fur-elise.ts`, in the draft format agents use.
 
+***Clair de Lune*** (Claude Debussy, bars 1 to 8): `src/lessons/clair-de-lune.ts`, in the draft format agents use.
+
+D♭ major, 9/8. The right hand plays the top line only; the left hand plays the chords as written. One inner note held through bar 3 and the low A♭ in bar 8 are left out, and the lesson ends on the first chord of bar 9, an octave higher.
+
+***Carol of the Bells*** (Mykola Leontovych, the whole of *Shchedryk* once through): `src/lessons/carol-of-the-bells.ts`.
+
+G minor, 3/4, 36 bars. The right hand plays the top voice as written. The left hand plays the lower voices, an octave down in bars 5 to 12, with some inner notes left out. Every note was checked against two separate transcriptions, a [flute trio](https://www.flutetunes.com/tunes.php?id=232) and the [choir score](https://playablenotes.com/easy-piano/carol-of-the-bells).
+
+***Silent Night*** (Franz Xaver Gruber, one verse): `src/lessons/silent-night.ts`.
+
+C major, 6/8, 12 bars, white keys only. The tune is the form sung today and matches the [Mutopia hymn setting](https://www.ibiblio.org/mutopia/cgibin/piece-info.cgi?id=1295) and the Essen folk song collection. A few split or evened-out notes in the folk song version are left as the hymn has them. The left hand is our own: three chords that sit under one hand, first held, then rocking.
+
+***In the Bleak Midwinter*** (Gustav Holst's tune *Cranham*, first verse): `src/lessons/in-the-bleak-midwinter.ts`.
+
+F major, 4/4, 16 bars. The tune matches [three](https://hymnary.org/tune/cranham_holst) [transcriptions](https://w.mfiles.co.uk/scores/in-the-bleak-midwinter.htm). The left hand plays two notes from the lower voices for each chord, without the passing notes. Two of those notes are an alto note an octave down.
+
+***Merry Christmas Mr. Lawrence*** (Ryuichi Sakamoto, main theme, 8 bars): `src/lessons/merry-christmas-mr-lawrence.ts`.
+
+B♭ minor, 4/4. The tune's notes and rhythm match two transcriptions, a [letter-note score](https://pianoletternotes.blogspot.com/2021/12/merry-christmas-mr-lawrence-hard-version.html) and a [MIDI file](https://freemidi.org/download3-13471-merry-christmas-mrlawrence-ryuichi-sakamoto). The left hand plays the bass note and the fifth above it. The 12/8 introduction and the octave doublings are left out.
+
+***Summer*** (Joe Hisaishi, theme and middle part, 10 bars): `src/lessons/summer-kikujiro.ts`.
+
+D major, 4/4. The notes match a [letter-note score](https://pianoletternotes.blogspot.com/2017/11/summer-by-joe-hisaishi.html) and a [MIDI file](https://bitmidi.com/uploads/66026.mid). The two disagree by a sixteenth on the notes that end the second and fourth lines, and on one pair before the return. A [ukulele score](https://ukulelehunt.com/2022/05/05/joe-hisaishi-summer-from-kikujiro-tabs/) agrees with the first, so the lesson follows it. The left hand holds pairs instead of the plucked pattern.
+
+***Feather Theme*** (Alan Silvestri, *Forrest Gump*, 15 bars): `src/lessons/feather-theme.ts`.
+
+G major, 4/4. The notes match a [letter-note score](https://pianoletternotes.blogspot.com/2017/10/forrest-gump-theme.html) and a [MIDI file](https://bitmidi.com/uploads/29307.mid). Three notes come an eighth later in the MIDI file. A [ukulele tab](https://www.ukulele-tabs.com/fr/tablatures/Alan+Silvestri/forest-gump-theme-uke-tab-36657.html) agrees with the letter notes, so the lesson follows those. The left hand leaves out the passing bass notes.
+
+***You've Got a Friend in Me*** (Randy Newman, first verse, 14 bars): `src/lessons/friend-in-me.ts`.
+
+Moved to C major, 4/4. The notes match [three](https://pianoletternotes.blogspot.com/2017/11/youve-got-friend-in-me-toy-story-by.html) [letter-note](https://pianoletternotes.blogspot.com/2021/08/youve-got-friend-in-me-toy-story-hard.html) [scores](https://noobnotes.net/youve-got-friend-toy-story-disney/), and the rhythm matches the two that show it. The left hand is our own, two notes for each chord. No words are used.
+
 ***Succession*** (Nicholas Britell)
 
 Key C minor, 4/4, about 70 bpm. Taught exactly as the video does, right hand an octave lower:

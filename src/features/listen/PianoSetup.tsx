@@ -1,37 +1,42 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { CheckIcon, MicrophoneIcon, PianoKeysIcon, ShieldCheckIcon, XCircleIcon } from "@/components/icons"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { CheckIcon, MicrophoneIcon, ShieldCheckIcon, XCircleIcon } from "@/components/icons"
 import { Button } from "@/components/ui/button"
 import { Keyboard, type KeyMark } from "@/components/piano/Keyboard"
+import { isIOS } from "@/lib/platform"
 import { cn } from "@/lib/utils"
 import { Detector } from "@/listen/detector"
 import { measureCents } from "@/listen/dsp"
 import { MicFailure, MicInput, micErrorText } from "@/listen/mic"
-import { findMidiKeyboards, midiSupported } from "@/listen/midi"
+import { midiSupported } from "@/listen/midi"
 import { describeTuning, NoiseMeter, saveProfile, type PianoProfile } from "@/listen/profile"
 import { midiName } from "@/music/notes"
+import { ChoosePiano } from "./ChoosePiano"
 import { LevelMeter } from "./LevelMeter"
+import { MidiSetup } from "./MidiSetup"
 import { checkVerdict, SetupCheck, type CheckResult } from "./SetupCheck"
 import { RecordClip } from "./RecordClip"
+import { SetupPage, SetupTitle } from "./SetupLayout"
+import type { SetupStart } from "./useListening"
 
-type Phase = "intro" | "quiet" | "c" | "a" | "check" | "done" | "error"
+type Phase = "choose" | "midi" | "intro" | "quiet" | "c" | "a" | "check" | "done" | "error"
 
 type Props = {
+  start: SetupStart
   onClose: () => void
   onDone: (result: { source: "mic"; profile: PianoProfile } | { source: "midi" }) => void
 }
 
 const QUIET_SECONDS = 3
+const METERED: Phase[] = ["quiet", "c", "a", "check"]
 const TARGETS = { c: 60, a: 69 } as const
 
-export function PianoSetup({ onClose, onDone }: Props) {
-  const [phase, setPhase] = useState<Phase>("intro")
+export function PianoSetup({ start: startWith, onClose, onDone }: Props) {
+  const [phase, setPhase] = useState<Phase>(!midiSupported || startWith === "mic" ? "intro" : startWith)
   const [error, setError] = useState("")
   const [level, setLevel] = useState(0)
   const [quietLeft, setQuietLeft] = useState(QUIET_SECONDS)
   const [hint, setHint] = useState("")
   const [heardOk, setHeardOk] = useState(false)
-  const [midiNames, setMidiNames] = useState<string[]>([])
-  const [midiLooked, setMidiLooked] = useState(false)
   const [result, setResult] = useState<PianoProfile | null>(null)
   const [check, setCheck] = useState<CheckResult | null>(null)
   const [checkRun, setCheckRun] = useState(0)
@@ -41,7 +46,7 @@ export function PianoSetup({ onClose, onDone }: Props) {
   const detector = useRef<Detector | null>(null)
   const sampleRate = useRef(48000)
   const tape = useRef<{ data: Float32Array; written: number }>({ data: new Float32Array(1 << 17), written: 0 })
-  const phaseRef = useRef<Phase>("intro")
+  const phaseRef = useRef(phase)
   const centsFound = useRef<number[]>([])
   const noiseRms = useRef(0.002)
   const levelSum = useRef({ sum: 0, n: 0 })
@@ -52,14 +57,10 @@ export function PianoSetup({ onClose, onDone }: Props) {
     phaseRef.current = phase
   }, [phase])
 
-  useEffect(() => {
-    void findMidiKeyboards().then(setMidiNames)
-  }, [])
-
   useEffect(() => () => mic.current?.stop(), [])
 
   useEffect(() => {
-    if (phase === "intro" || phase === "done" || phase === "error") return
+    if (!METERED.includes(phase)) return
     const t = window.setInterval(() => {
       const { sum, n } = levelSum.current
       levelSum.current = { sum: 0, n: 0 }
@@ -175,7 +176,8 @@ export function PianoSetup({ onClose, onDone }: Props) {
 
   const target = phase === "a" ? TARGETS.a : TARGETS.c
   const marks = new Map<number, KeyMark>([[target, { hand: "rh", state: "now", label: phase === "a" ? "A" : "C" }]])
-  const stepNumber = { intro: 0, error: 0, quiet: 1, c: 2, a: 3, check: 4, done: 5 }[phase]
+  const stepNumber = { choose: 0, midi: 0, intro: 0, error: 0, quiet: 1, c: 2, a: 3, check: 4, done: 5 }[phase]
+  const choosing = phase === "choose" || phase === "midi"
   const verdict = check ? checkVerdict(check) : null
 
   return (
@@ -185,18 +187,90 @@ export function PianoSetup({ onClose, onDone }: Props) {
           <XCircleIcon className="size-[18px]" />
         </Button>
         <span className="text-sm font-medium">Piano setup</span>
-        <div className="ml-auto flex gap-1.5 pr-2" aria-label={`Step ${Math.min(stepNumber, 4)} of 4`}>
-          {[1, 2, 3, 4].map((i) => (
-            <span
-              key={i}
-              className={cn("h-1.5 w-6 rounded-full bg-muted transition-colors", i <= stepNumber && "bg-ink")}
-            />
-          ))}
-        </div>
+        {!choosing && (
+          <div className="ml-auto flex gap-1.5 pr-2" aria-label={`Step ${Math.min(stepNumber, 4)} of 4`}>
+            {[1, 2, 3, 4].map((i) => (
+              <span
+                key={i}
+                className={cn("h-1.5 w-6 rounded-full bg-muted transition-colors", i <= stepNumber && "bg-ink")}
+              />
+            ))}
+          </div>
+        )}
       </header>
 
-      <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-(--gutter) pb-4 landscape:flex-row landscape:items-center-safe landscape:gap-8 roomy:mx-auto roomy:w-full roomy:max-w-[1024px]">
-        <section className="flex min-w-0 flex-1 flex-col gap-2">
+      {phase === "choose" && <ChoosePiano onChoose={(source) => setPhase(source === "mic" ? "intro" : "midi")} />}
+      {phase === "midi" && (
+        <MidiSetup onDone={() => onDone({ source: "midi" })} onUseMicrophone={() => setPhase("intro")} />
+      )}
+      {!choosing && (
+        <SetupPage
+          aside={
+            <>
+              {(phase === "c" || phase === "a") && (
+                <div className="h-[clamp(90px,26dvh,150px)] rounded-xl border border-line bg-[color-mix(in_oklab,var(--paper)_70%,var(--line))] px-1">
+                  <Keyboard from={phase === "a" ? 57 : 53} to={phase === "a" ? 74 : 67} marks={marks} />
+                </div>
+              )}
+              {phase !== "intro" && phase !== "done" && phase !== "error" && phase !== "check" && (
+                <div className="flex items-center gap-2 text-xs text-ink-muted">
+                  <MicrophoneIcon className="size-3.5" />
+                  <LevelMeter level={level} className="flex-1" />
+                </div>
+              )}
+              {phase === "intro" && (
+                <Button onClick={start} className="h-14 rounded-2xl text-base font-semibold">
+                  <MicrophoneIcon className="size-5" /> Allow microphone
+                </Button>
+              )}
+              {phase === "error" && (
+                <Button onClick={start} className="h-14 rounded-2xl text-base font-semibold">
+                  Try again
+                </Button>
+              )}
+              {phase === "check" && result && (
+                <SetupCheck
+                  key={checkRun}
+                  profile={result}
+                  onFinish={(r) => {
+                    setCheck(r)
+                    setPhase("done")
+                  }}
+                />
+              )}
+              {phase === "done" && verdict && !verdict.good && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setCheckRun((n) => n + 1)
+                    setPhase("check")
+                  }}
+                  className="h-12 rounded-2xl"
+                >
+                  Try the check again
+                </Button>
+              )}
+              {phase === "done" && (
+                <Button
+                  onClick={() => result && onDone({ source: "mic", profile: result })}
+                  className="h-14 rounded-2xl text-base font-semibold"
+                >
+                  Start listening
+                </Button>
+              )}
+              {(phase === "c" || phase === "a") && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-ink-muted"
+                  onClick={() => setPhase(phase === "c" ? "a" : "check")}
+                >
+                  Skip this note
+                </Button>
+              )}
+            </>
+          }
+        >
           {phase === "intro" && (
             <>
               <SetupTitle>Let me hear your piano</SetupTitle>
@@ -261,103 +335,15 @@ export function PianoSetup({ onClose, onDone }: Props) {
               <RecordClip />
             </>
           )}
-
-          {midiSupported && midiNames.length === 0 && (phase === "intro" || phase === "error") && (
-            <button
-              type="button"
-              className="mt-2 self-start text-sm text-cobalt underline-offset-4 hover:underline"
-              onClick={async () => {
-                setMidiNames(await findMidiKeyboards(true))
-                setMidiLooked(true)
-              }}
-            >
-              {midiLooked
-                ? "No digital piano found. Check the cable, then tap to look again."
-                : "Digital piano with a cable? Use that instead"}
-            </button>
+          {!midiSupported && phase === "intro" && (
+            <p className="text-xs text-ink-muted text-pretty">
+              {isIOS
+                ? "Have a MIDI keyboard? iPhone and iPad can’t connect one here, so turn up its speakers and I’ll listen."
+                : "Have a MIDI keyboard? Open Stave in Chrome, Edge or Firefox to connect it."}
+            </p>
           )}
-          {midiNames.length > 0 && (phase === "intro" || phase === "error") && (
-            <div className="mt-3 flex max-w-md items-center gap-3 rounded-xl border border-line bg-surface px-3.5 py-2.5">
-              <PianoKeysIcon className="size-5 shrink-0 text-ink-muted" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{midiNames[0]} is connected</div>
-                <div className="text-xs text-ink-muted">A digital piano needs no setup and is always exact.</div>
-              </div>
-              <Button size="sm" variant="outline" onClick={() => onDone({ source: "midi" })}>
-                Use it
-              </Button>
-            </div>
-          )}
-        </section>
-
-        <aside className="flex shrink-0 flex-col items-stretch gap-3 landscape:w-[clamp(220px,34vw,360px)]">
-          {(phase === "c" || phase === "a") && (
-            <div className="h-[clamp(90px,26dvh,150px)] rounded-xl border border-line bg-[color-mix(in_oklab,var(--paper)_70%,var(--line))] px-1">
-              <Keyboard from={phase === "a" ? 57 : 53} to={phase === "a" ? 74 : 67} marks={marks} />
-            </div>
-          )}
-          {phase !== "intro" && phase !== "done" && phase !== "error" && phase !== "check" && (
-            <div className="flex items-center gap-2 text-xs text-ink-muted">
-              <MicrophoneIcon className="size-3.5" />
-              <LevelMeter level={level} className="flex-1" />
-            </div>
-          )}
-          {phase === "intro" && (
-            <Button onClick={start} className="h-14 rounded-2xl text-base font-semibold">
-              <MicrophoneIcon className="size-5" /> Allow microphone
-            </Button>
-          )}
-          {phase === "error" && (
-            <Button onClick={start} className="h-14 rounded-2xl text-base font-semibold">
-              Try again
-            </Button>
-          )}
-          {phase === "check" && result && (
-            <SetupCheck
-              key={checkRun}
-              profile={result}
-              onFinish={(r) => {
-                setCheck(r)
-                setPhase("done")
-              }}
-            />
-          )}
-          {phase === "done" && verdict && !verdict.good && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                setCheckRun((n) => n + 1)
-                setPhase("check")
-              }}
-              className="h-12 rounded-2xl"
-            >
-              Try the check again
-            </Button>
-          )}
-          {phase === "done" && (
-            <Button
-              onClick={() => result && onDone({ source: "mic", profile: result })}
-              className="h-14 rounded-2xl text-base font-semibold"
-            >
-              Start listening
-            </Button>
-          )}
-          {(phase === "c" || phase === "a") && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-ink-muted"
-              onClick={() => setPhase(phase === "c" ? "a" : "check")}
-            >
-              Skip this note
-            </Button>
-          )}
-        </aside>
-      </main>
+        </SetupPage>
+      )}
     </div>
   )
-}
-
-function SetupTitle({ children }: { children: ReactNode }) {
-  return <h1 className="text-[clamp(1.3rem,3vw,2rem)] leading-[1.15] font-semibold tracking-[-0.02em]">{children}</h1>
 }

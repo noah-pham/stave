@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { ArrowRightIcon } from "@/components/icons"
+import { ArrowRightIcon, PianoKeysIcon } from "@/components/icons"
 import { CheckMark } from "@/components/piano/CheckMark"
 import { PianoKeys } from "@/components/piano/PianoKeys"
 import type { StagePlayback } from "@/components/piano/stage/Piano3D"
@@ -44,6 +44,7 @@ import { StepDrawer, StepSidebar } from "./StepMenu"
 import { TipBanners } from "./TipBanners"
 import { TurnSideways } from "./TurnSideways"
 import { useProgress } from "./useProgress"
+import { useReach } from "./useReach"
 
 type Props = { lesson: Lesson; onExit: () => void }
 
@@ -55,7 +56,8 @@ const SIDEBAR_QUERY = "(min-width: 1280px) and (min-height: 680px)"
 
 export function LessonPlayer({ lesson, onExit }: Props) {
   const steps = useMemo(() => flatten(lesson), [lesson])
-  const { progress, goTo } = useProgress(lesson.id)
+  const { progress, firstVisit, goTo } = useProgress(lesson.id)
+  useReach(lesson.id, steps.length, progress.done, firstVisit)
   const stepIndex = Math.max(0, Math.min(progress.step, steps.length - 1))
   const { step, chapterIndex } = steps[stepIndex]
   const chapter = lesson.chapters[chapterIndex]
@@ -173,6 +175,7 @@ export function LessonPlayer({ lesson, onExit }: Props) {
       if (sequence.length) setMoment(sequence.length - 1)
       setStepPlayed(true)
       const isLast = stepIndex === steps.length - 1
+      if (isLast) goTo(stepIndex, stepIndex)
       const movesOn = !isLast && movesOnByItself
       if (movesOn) timers.current.push(window.setTimeout(() => goToStep(stepIndex + 1), MOVE_ON_DELAY))
       if (sequence.length) {
@@ -189,7 +192,7 @@ export function LessonPlayer({ lesson, onExit }: Props) {
         showFeedback((expectedSeq[0]?.notes.length ?? 0) > 1 ? "Yes, that’s the chord!" : "Yes, that’s the one!", "ok")
       }
     },
-    [expectedSeq, goToStep, movesOnByItself, showFeedback, sequence.length, setMoment, stepIndex, steps.length],
+    [expectedSeq, goTo, goToStep, movesOnByItself, showFeedback, sequence.length, setMoment, stepIndex, steps.length],
   )
 
   const onFeedback = useCallback(
@@ -206,7 +209,12 @@ export function LessonPlayer({ lesson, onExit }: Props) {
     [followIndex, showFeedback, spellKey, stepIndex],
   )
 
-  const listen = useListening({ seq: expectedSeq, index: followIndex, onAdvance, onFeedback })
+  const onKeyboardPress = useCallback(() => {
+    if (playing) stopPlayback()
+  }, [playing, stopPlayback])
+
+  const listen = useListening({ seq: expectedSeq, index: followIndex, onAdvance, onFeedback, onKeyboardPress })
+  const listeningPaused = !!stagePlayback && listen.source !== "midi"
   useEffect(() => {
     if (listen.engineNote) showFeedback(listen.engineNote, "warn", 4500)
   }, [listen.engineNote, showFeedback])
@@ -508,16 +516,23 @@ export function LessonPlayer({ lesson, onExit }: Props) {
             toggleSidebar(!sidebarOpen)
           }}
           listenState={listen.state}
-          listenIcon={listensInHeader && <ListeningIcon listen={listen} feedback={feedback} className="size-[18px]" />}
+          listenIcon={
+            listensInHeader ? (
+              <ListeningIcon listen={listen} feedback={feedback} className="size-[18px]" />
+            ) : (
+              listen.source === "midi" && <PianoKeysIcon className="size-[18px]" />
+            )
+          }
           listenStatus={
             listensInHeader && (
               <ListeningStatus
-                {...{ listen, feedback, paused: !!stagePlayback }}
+                {...{ listen, feedback, paused: listeningPaused }}
                 className="ml-1.5 shrink-0 max-w-[45%] text-[13px] whitespace-nowrap"
               />
             )
           }
           onToggleListening={() => void listen.toggle()}
+          invitesPiano={!listen.known}
           soundOn={soundOn}
           onToggleSound={toggleSound}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -621,7 +636,7 @@ export function LessonPlayer({ lesson, onExit }: Props) {
 
       <div className="relative flex h-[clamp(100px,40dvh,300px)] short:landscape:h-[max(92px,38dvh,min(44dvh,100dvh-178px))] shrink-0 flex-col bg-(--key-panel) portrait:h-[calc(clamp(224px,39dvh,340px)+env(safe-area-inset-bottom))]">
         {soundOn && <SoundNotice onRestart={() => playMoment(step, moment)} />}
-        {!listensInHeader && <ListeningBar listen={listen} feedback={feedback} paused={!!stagePlayback} />}
+        {!listensInHeader && <ListeningBar listen={listen} feedback={feedback} paused={listeningPaused} />}
         <div className="min-h-0 flex-1">
           <PianoKeys
             from={lowestKey}
@@ -643,8 +658,9 @@ export function LessonPlayer({ lesson, onExit }: Props) {
         <TurnSideways moved={stepIndex !== openedAt || moment > 0} />
       </div>
 
-      {listen.setupOpen && (
+      {listen.setup && (
         <PianoSetup
+          start={listen.setup}
           onClose={listen.closeSetup}
           onDone={(r) => {
             listen.closeSetup()
@@ -655,7 +671,7 @@ export function LessonPlayer({ lesson, onExit }: Props) {
       )}
 
       <SettingsDialog
-        open={settingsOpen && !listen.setupOpen}
+        open={settingsOpen && !listen.setup}
         onOpenChange={setSettingsOpen}
         listenState={listen.state}
         onToggleSound={toggleSound}

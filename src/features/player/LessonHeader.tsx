@@ -4,6 +4,7 @@ import {
   HouseIcon,
   MicrophoneIcon,
   MicrophoneSlashIcon,
+  PianoKeysIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
   StepsIcon,
@@ -25,6 +26,7 @@ type Props = {
   listenIcon?: ReactNode
   listenStatus?: ReactNode
   onToggleListening: () => void
+  invitesPiano: boolean
   soundOn: boolean
   onToggleSound: () => void
   onOpenSettings: () => void
@@ -44,6 +46,7 @@ export function LessonHeader({
   listenIcon,
   listenStatus,
   onToggleListening,
+  invitesPiano,
   soundOn,
   onToggleSound,
   onOpenSettings,
@@ -85,6 +88,15 @@ export function LessonHeader({
           {stepNumber} / {stepCount}
         </span>
         {listenStatus}
+        {invitesPiano && (
+          <Button
+            variant="outline"
+            onClick={onToggleListening}
+            className="mx-1 hidden h-8 rounded-full px-3 text-[13px] shadow-none roomy:inline-flex"
+          >
+            <PianoKeysIcon className="size-4" /> Connect piano
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"
@@ -93,6 +105,7 @@ export function LessonHeader({
           aria-label={listenState === "off" ? "Listen to my piano" : "Stop listening"}
           title={listenState === "off" ? "Listen to my piano" : "Stop listening"}
           className={cn(
+            invitesPiano && "roomy:hidden",
             listenState !== "off" &&
               "bg-cobalt/10 text-cobalt hover:bg-cobalt/15 hover:text-cobalt dark:hover:bg-cobalt/20",
           )}
