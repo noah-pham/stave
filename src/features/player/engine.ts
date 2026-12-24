@@ -135,6 +135,8 @@ export type StageTimeline = {
   start: number
 }
 
+const LONGEST_LIFT = 0.3
+
 const chordFinger = (position: HandPosition | undefined, lh: string[], k: number) =>
   position?.chords?.[lh.join(" ")]?.[k] ?? position?.lh?.[lh[k]]
 
@@ -162,12 +164,13 @@ export function stageTimeline(step: Step, secPerBeat: number, position?: HandPos
       if (m.lh) {
         const j = seq.findIndex((o, k) => k > i && o.lh)
         const end = j === -1 ? t + 0.6 : starts[j]
+        const held = end - starts[i]
         const { lh } = m
         lh.forEach((n, k) =>
           notes.push({
             midi: toMidi(n),
             time: LEAD + starts[i],
-            duration: Math.max(0.2, end - starts[i] - 0.05),
+            duration: Math.max(0.2, held - Math.max(0.05, Math.min(LONGEST_LIFT, held * 0.3))),
             hand: "lh",
             finger: m.leftFingers?.[k] ?? chordFinger(position, lh, k),
           }),

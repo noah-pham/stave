@@ -18,6 +18,7 @@ export const furEliseDraft: Draft = {
     flicker: { rh: "E5:0.25 D#5:0.25 | E5:0.25 D#5:0.25 E5:0.25 B4:0.25 D5:0.25 C5:0.25" },
     climb: { rh: "A4:0.5 R:0.25 C4:0.25 E4:0.25 A4:0.25", lh: "Am=A2:0.25 E3:0.25 A3:0.25 R:0.75" },
     higher: { rh: "B4:0.5 R:0.25 E4:0.25 G#4:0.25 B4:0.25", lh: "E=E2:0.25 E3:0.25 G#3:0.25 R:0.75" },
+    land: { rh: "C5:0.5 R:0.25", lh: "Am=A2:0.25 E3:0.25 A3:0.25" },
     turn: { rh: "C5:0.5 R:0.25 E4:0.25", lh: "Am=A2:0.25 E3:0.25 A3:0.25 R:0.25" },
     rest: {
       rh: "B4:0.5 R:0.25 E4:0.25 C5:0.25 B4:0.25 | A4:1",
@@ -97,9 +98,9 @@ export const furEliseDraft: Draft = {
           id: "join-first",
           type: "play",
           title: "The first half",
-          text: "Flicker, climb, climb higher.",
+          text: "Flicker, climb, climb higher, then land on C.",
           tips: [{ about: "practice", text: "Slow enough that no note surprises you." }],
-          phrases: ["flicker", "climb", "higher"],
+          phrases: ["flicker", "climb", "higher", "land"],
           hands: "right",
         },
         {
@@ -238,7 +239,7 @@ export const furEliseDraft: Draft = {
           title: "First half, both hands",
           text: "The flicker alone, then the left hand joins.",
           tips: [{ about: "move", text: "During the flicker, get your left pinky ready on A." }],
-          phrases: ["flicker", "climb", "higher"],
+          phrases: ["flicker", "climb", "higher", "land"],
           hands: "both",
         },
         {
@@ -280,6 +281,7 @@ const PHRASE_FINGERS: PhraseFingers = {
   flicker: { rh: [5, 4, 5, 4, 5, 2, 4, 3] },
   climb: { rh: [1, 1, 2, 4] },
   higher: { rh: [5, 1, 2, 4] },
+  land: { rh: [5] },
   turn: { rh: [5, 1] },
   rest: { rh: [5, 1, 3, 2, 1] },
 }
