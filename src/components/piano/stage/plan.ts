@@ -24,6 +24,10 @@ export function planHands(input: StageNote[]): PlayedNote[] {
   return place(input.map((n, id) => ({ ...n, finger: n.finger ?? steady.get(id) })))
 }
 
+export function withFingers(notes: StageNote[], planned: PlayedNote[]) {
+  return planned.map(({ id, finger }) => ({ ...notes[id], finger: finger as Finger }))
+}
+
 function place(input: StageNote[]): PlayedNote[] {
   const notes: (Note & { hand: "rh" | "lh" })[] = input
     .map((n, id) => ({

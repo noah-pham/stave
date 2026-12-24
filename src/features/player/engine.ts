@@ -1,6 +1,7 @@
 import type { KeyMark } from "@/components/piano/Keyboard"
 import type { HandPosition, Lesson, Moment, Step } from "@/lessons/types"
 import { WHITES } from "@/components/piano/layout"
+import { SETTLE } from "@/components/piano/moves"
 import { prettyName, toMidi } from "@/music/notes"
 import type { Phrase } from "./phrases"
 import type { StageNote } from "@/components/piano/stage/plan"
@@ -127,7 +128,6 @@ export function isChord(step: Step, i: number) {
 }
 
 const LEAD = 0.8
-const SETTLE = 0.12
 
 export type StageTimeline = {
   notes: StageNote[]

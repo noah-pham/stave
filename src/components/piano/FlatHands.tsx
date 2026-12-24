@@ -1,33 +1,56 @@
-import { useEffect, useMemo, useRef } from "react"
+import { Fragment, useEffect, useMemo, useRef, type CSSProperties } from "react"
+import { cn } from "@/lib/utils"
 import { handModel } from "./hand/model"
 import { blendShapes, KEY_PITCH, shapeHand, skeletonOf, type HandShape } from "./hand/poses"
 import type { Hand } from "./Keyboard"
-import { planHands, type StageNote } from "./stage/plan"
+import { keyCentre } from "./layout"
+import { MoveTrail } from "./MoveTrail"
+import { handMoves, MOVE_MS, movesAt, type FingeredNote, type HandMove } from "./moves"
+import { planHands, withFingers, type StageNote } from "./stage/plan"
 
 type Props = {
   notes: StageNote[]
   cursor: number
   hands: Hand[]
+  drawn: boolean
   keyWidth: number
   keyHeight: number
   room: number
 }
 
-const MOVE_MS = 280
+const FINGER_MS = 280
 const KEYS_ACROSS = 13
 const NEARBY_NOTES = 6
 const SAME_MOMENT = 0.01
 const COLOUR: Record<Hand, string> = { rh: "--ochre", lh: "--olive" }
 
-export default function FlatHands({ notes, hands, ...rest }: Props) {
-  const planned = useMemo(
-    () => planHands(notes).map(({ id, finger }) => ({ ...notes[id], finger: finger as number })),
-    [notes],
-  )
-  return hands.map((hand) => <FlatHand key={hand} hand={hand} notes={planned} {...rest} />)
+const TRAIL: Record<Hand, string> = { rh: "text-ochre", lh: "text-olive" }
+
+export default function FlatHands({ notes, hands, drawn, ...rest }: Props) {
+  const planned = useMemo(() => withFingers(notes, planHands(notes)), [notes])
+  const allMoves = useMemo(() => handMoves(planned), [planned])
+  const moves = useMemo(() => movesAt(allMoves, rest.cursor), [allMoves, rest.cursor])
+  return hands.map((hand) => {
+    const move = moves.find((m) => m.hand === hand)
+    return (
+      <Fragment key={hand}>
+        {drawn && <FlatHand hand={hand} notes={planned} moving={!!move} {...rest} />}
+        {move && <FlatTrail key={move.time} move={move} keyWidth={rest.keyWidth} />}
+      </Fragment>
+    )
+  })
 }
 
-type FingeredNote = Omit<StageNote, "finger"> & { finger: number }
+function FlatTrail({ move, keyWidth }: { move: HandMove; keyWidth: number }) {
+  const [start, end] = [move.from, move.to].map((midi) => keyCentre(midi) * keyWidth)
+  return (
+    <MoveTrail
+      move={move}
+      className={cn("move-trail-flat z-5", TRAIL[move.hand])}
+      style={{ left: Math.min(start, end), width: Math.abs(end - start), "--key": `${keyWidth}px` } as CSSProperties}
+    />
+  )
+}
 
 function played(notes: FingeredNote[], hand: Hand, cursor: number) {
   const own = notes.filter((n) => n.hand === hand)
@@ -41,9 +64,9 @@ function played(notes: FingeredNote[], hand: Hand, cursor: number) {
   return { keys, nearby, lit: active.length > 0 }
 }
 
-type HandProps = Omit<Props, "hands" | "notes"> & { hand: Hand; notes: FingeredNote[] }
+type HandProps = Omit<Props, "hands" | "notes" | "drawn"> & { hand: Hand; notes: FingeredNote[]; moving: boolean }
 
-function FlatHand({ hand, notes, cursor, keyWidth, keyHeight, room }: HandProps) {
+function FlatHand({ hand, notes, cursor, moving, keyWidth, keyHeight, room }: HandProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const shown = useRef<HandShape | null>(null)
 
@@ -65,7 +88,7 @@ function FlatHand({ hand, notes, cursor, keyWidth, keyHeight, room }: HandProps)
         const tick = (now: number) => {
           const context = canvas.current?.getContext("2d")
           if (stopped || !context) return
-          const k = still || !from ? 1 : Math.min(1, Math.max(0, (now - started) / MOVE_MS))
+          const k = still || !from ? 1 : Math.min(1, Math.max(0, (now - started) / (moving ? MOVE_MS : FINGER_MS)))
           const shape = from ? blendShapes(from, target, 1 - (1 - k) ** 3) : target
           shown.current = shape
           const left = Math.round(shape.x * side * scale - width / 2)
@@ -87,7 +110,7 @@ function FlatHand({ hand, notes, cursor, keyWidth, keyHeight, room }: HandProps)
       stopped = true
       cancelAnimationFrame(raf)
     }
-  }, [notes, hand, cursor, keyWidth, keyHeight, room])
+  }, [notes, hand, cursor, moving, keyWidth, keyHeight, room])
 
   return (
     <canvas

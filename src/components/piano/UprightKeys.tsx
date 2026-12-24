@@ -60,7 +60,7 @@ export function UprightKeys({
                 heard={heard}
                 onPress={onPress}
                 label={row.hand && HAND_NAME[row.hand]}
-                fingering={showHand ? { notes, cursor, hands: row.hand ? [row.hand] : ["lh", "rh"] } : undefined}
+                fingering={{ notes, cursor, hands: row.hand ? [row.hand] : ["lh", "rh"], drawn: showHand }}
                 keyHeight={single ? keyHeight : undefined}
               />
             </div>
