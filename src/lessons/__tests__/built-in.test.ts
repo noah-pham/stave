@@ -139,6 +139,22 @@ describe("built-in lessons", () => {
     expect(fingersIn(friendInMe, "promise-left", "lh")).toBe("31515151")
   })
 
+  it.each(["join-first", "first-both"])("Für Elise's %s lands on the C that ends the phrase", (id) => {
+    const { step } = flatten(furElise).find((s) => s.step.id === id)!
+    const { notes } = stageTimeline(step, 1, furElise.handPosition)
+    const right = planHands(notes).filter((n) => notes[n.id].hand === "rh")
+    expect(right.map((n) => n.pitch)).toEqual([76, 75, 76, 75, 76, 71, 74, 72, 69, 60, 64, 69, 71, 64, 68, 71, 72])
+    expect(right.map((n) => n.finger).join("")).toBe("54545243112451245")
+  })
+
+  it("Für Elise's left hand lets go in time to reach its next low key", () => {
+    const { step } = flatten(furElise).find((s) => s.step.id === "switch")!
+    const { notes } = stageTimeline(step, 1, furElise.handPosition)
+    const [black, low] = notes.slice(5, 7)
+    expect([black.midi, low.midi]).toEqual([56, 45])
+    expect(low.time - (black.time + black.duration)).toBeGreaterThanOrEqual(0.29)
+  })
+
   it("Clair de Lune fills every bar of 9/8", () => {
     for (const [name, { rh, lh }] of Object.entries(clairDeLuneDraft.phrases))
       for (const line of [rh!, lh!]) {
