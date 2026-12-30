@@ -2,13 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Crop, Stage } from "@openpiano/stage"
 import { cn } from "@/lib/utils"
 import type { Hand, KeyMark } from "../Keyboard"
-import { cropFor, FRAME_ASPECT, keyAt, keyBackEdge, keyCentreAt, lerpCrop, VIEW, whiteKeyWidth } from "./geometry"
+import { cropFor, keyAt, keyBackEdge, keyCentreAt, lerpCrop, VIEW, whiteKeyWidth } from "./geometry"
 import { KeyLabels } from "./KeyLabels"
 import { fadeMarks } from "./marks"
 import { spreadLabels } from "./spread"
-import type { StageNote } from "./plan"
-import poster from "./poster.webp?inline"
+import { planHands, type StageNote } from "./plan"
 import { loadEngine } from "./preload"
+import { StillPiano } from "./StillPiano"
 import { plateWidth } from "./support"
 
 export type StagePlayback = { startedAt: number; from: number; until: number }
@@ -47,8 +47,6 @@ const viewOf = (scene: { width: number; height: number; railHeight: number }) =>
 })
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 
-type Player = { stage: Stage; planHands: (typeof import("./plan"))["planHands"] }
-
 export function Piano3D({
   from,
   to,
@@ -63,9 +61,8 @@ export function Piano3D({
 }: Piano3DProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const labelsRef = useRef<HTMLDivElement>(null)
-  const posterRef = useRef<HTMLImageElement>(null)
-  const [player, setPlayer] = useState<Player | null>(null)
-  const stage = player?.stage
+  const stillRef = useRef<HTMLDivElement>(null)
+  const [stage, setStage] = useState<Stage | null>(null)
   const [drawn, setDrawn] = useState(false)
   const [covered, setCovered] = useState(false)
 
@@ -107,7 +104,7 @@ export function Piano3D({
     }
     canvas.addEventListener("webglcontextlost", lost)
     const start = async () => {
-      const { createStage, planHands } = await loadEngine()
+      const { createStage } = await loadEngine()
       if (disposed) return
       const stage = await createStage(canvas, {
         quality: "mobile",
@@ -118,7 +115,7 @@ export function Piano3D({
       })
       if (disposed) return stage.dispose()
       made = stage
-      setPlayer({ stage, planHands })
+      setStage(stage)
     }
     start().catch((err) => !disposed && callbacks.current.onFail?.(err))
     return () => {
@@ -134,6 +131,7 @@ export function Piano3D({
     const scene = sceneRef.current
     let first = true
     if (scene.crop) stage?.setCrop(scene.crop)
+    stage?.setMarks(scene.marks)
     const frame = (now: number) => {
       scene.raf = 0
       const elapsed = scene.lastFrame ? Math.min(LONGEST_FRAME_MS, now - scene.lastFrame) : FRAME_MS
@@ -202,10 +200,10 @@ export function Piano3D({
       const box = labelsRef.current
       const { crop } = scene
       if (!box || !crop) return
-      if (posterRef.current) {
+      if (stillRef.current) {
         const x = (-crop.x / crop.w) * scene.width
         const y = (-crop.y / crop.h) * scene.height
-        posterRef.current.style.transform = `translate(${x}px, ${y}px) scale(${1 / crop.w})`
+        stillRef.current.style.transform = `translate(${x}px, ${y}px) scale(${1 / crop.w})`
       }
       const keyWidth = whiteKeyWidth(crop) * scene.width
       const top = Math.max(0, keyBackEdge(crop) * scene.height - scene.railHeight)
@@ -290,11 +288,11 @@ export function Piano3D({
     scene.kick()
   }, [from, to])
 
-  const planned = useMemo(() => player?.planHands(notes), [player, notes])
+  const planned = useMemo(() => planHands(notes), [notes])
   const lastCursor = useRef(cursor)
   const firstNotes = useRef(true)
   useLayoutEffect(() => {
-    if (!stage || !planned) return
+    if (!stage) return
     stage.setNotes(planned, firstNotes.current || reducedMotion() ? 0 : STEP_MOVE_MS)
     firstNotes.current = false
     lastCursor.current = cursor
@@ -372,17 +370,7 @@ export function Piano3D({
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#040708] [container-type:size]">
-      {!covered && (
-        <img
-          ref={posterRef}
-          src={poster}
-          alt=""
-          draggable={false}
-          decoding="sync"
-          style={{ aspectRatio: FRAME_ASPECT }}
-          className="absolute top-0 left-0 w-full max-w-none origin-top-left select-none"
-        />
-      )}
+      {!covered && <StillPiano frameRef={stillRef} notes={planned} cursor={cursor} showHand={showHand} />}
       <canvas
         ref={canvasRef}
         className={cn(

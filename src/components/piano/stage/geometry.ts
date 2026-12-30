@@ -9,6 +9,7 @@ const BLACK_TOP = 12.6
 const BLACK_FRONT = -55.6
 const KEY_BACK = -150
 const KEY_FRONT = 18
+const BLACK_REACH = -46
 
 type Vec = readonly [number, number, number]
 
@@ -72,6 +73,12 @@ export function cropFor(lo: number, hi: number, { width, height, rail }: View): 
   }
   const x = Math.max(0, Math.min(1 - w, (x0 + x1) / 2 - w / 2))
   return { x, y: Math.max(0, Math.min(1 - h, KEYS_BACK_EDGE - h * railShare)), w, h }
+}
+
+export function placeOf(midi: number): { x: number; y: number } {
+  const { x, black } = keys[midi - 21]
+  const [u, v] = black ? toFrame(x, BLACK_TOP, BLACK_REACH) : toFrame(x, 0, 0)
+  return { x: u, y: v }
 }
 
 export const lerpCrop = (a: Crop, b: Crop, k: number): Crop => ({

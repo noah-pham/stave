@@ -29,6 +29,8 @@ Stave's changes are marked with `Stave:` comments:
   before the stage is made, and come in a smaller format. `scripts/pack-stage.py`
   makes them, the 2560 px plates and the still picture shown before the stage
   is ready, from the files of the same names in OpenPiano.
+  `scripts/capture-hands.mjs` and `scripts/pack-hands.py` photograph the stage's
+  own hands for that picture.
 - `audio/instrument.ts`: imports its two types from `audio/types.ts`, and `hold`
   sounds a key until it is let go.
 

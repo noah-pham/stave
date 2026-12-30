@@ -5,7 +5,7 @@ import { canUse3D, plateWidth } from "./support"
 
 const SETTLE_MS = 600
 
-export const loadEngine = () => import("./engine")
+export const loadEngine = () => import("@openpiano/stage")
 
 export function preloadStage(priority?: RequestPriority) {
   if (readSettings().keys !== "3d" || !canUse3D()) return
