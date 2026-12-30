@@ -1,12 +1,10 @@
-import { Component, lazy, memo, Suspense, useState, type ReactNode } from "react"
+import { Component, memo, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { Keyboard, type Hand, type KeyMark } from "./Keyboard"
-import type { StagePlayback } from "./stage/Piano3D"
+import { Piano3D, type StagePlayback } from "./stage/Piano3D"
 import type { StageNote } from "./stage/plan"
 import { UprightKeys } from "./UprightKeys"
-
-const Piano3D = lazy(() => import("./stage/Piano3D"))
 
 type Props = {
   from: number
@@ -41,9 +39,14 @@ export const PianoKeys = memo(function PianoKeys({
   onPress,
   onFail,
 }: Props) {
-  const [ready, setReady] = useState(false)
   const upright = useMediaQuery("(orientation: portrait)")
-  const flat = (
+  if (show3D)
+    return (
+      <PianoErrorBoundary onError={onFail}>
+        <Piano3D {...{ from, to, marks, heard, showHand, notes, cursor, playback, onPress, onFail }} />
+      </PianoErrorBoundary>
+    )
+  return (
     <div
       className={cn(
         "h-full w-full pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
@@ -65,33 +68,6 @@ export const PianoKeys = memo(function PianoKeys({
           fingering={showHand ? { notes, cursor, hands: ["lh", "rh"] } : undefined}
         />
       )}
-    </div>
-  )
-  if (!show3D) return flat
-  return (
-    <div className="relative h-full w-full">
-      {!ready && <div className="absolute inset-0">{flat}</div>}
-      <PianoErrorBoundary onError={onFail}>
-        <Suspense fallback={null}>
-          <Piano3D
-            from={from}
-            to={to}
-            marks={marks}
-            heard={heard}
-            showHand={showHand}
-            notes={notes}
-            cursor={cursor}
-            playback={playback}
-            onPress={onPress}
-            onReady={() => setReady(true)}
-            onFail={() => onFail?.()}
-            className={cn(
-              "transition-opacity duration-300 ease-(--ease-out)",
-              ready ? "opacity-100" : "pointer-events-none opacity-0",
-            )}
-          />
-        </Suspense>
-      </PianoErrorBoundary>
     </div>
   )
 })

@@ -12,3 +12,7 @@ export function canUse3D(): boolean {
   }
   return cached
 }
+
+const smallScreen = () => Math.min(window.screen.width, window.screen.height) <= 900
+
+export const plateWidth = () => (smallScreen() ? 2560 : 3840)

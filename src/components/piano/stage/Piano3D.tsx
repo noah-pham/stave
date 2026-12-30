@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { createStage, type Crop, type Stage } from "@openpiano/stage"
-import type { Angle } from "@openpiano/motion"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import type { Crop, Stage } from "@openpiano/stage"
 import { cn } from "@/lib/utils"
 import type { Hand, KeyMark } from "../Keyboard"
-import { cropFor, keyAt, keyBackEdge, keyCentreAt, lerpCrop, whiteKeyWidth } from "./geometry"
+import { cropFor, FRAME_ASPECT, keyAt, keyBackEdge, keyCentreAt, lerpCrop, VIEW, whiteKeyWidth } from "./geometry"
 import { KeyLabels } from "./KeyLabels"
 import { fadeMarks } from "./marks"
 import { spreadLabels } from "./spread"
-import { planHands, type StageNote } from "./plan"
+import type { StageNote } from "./plan"
+import poster from "./poster.webp?inline"
+import { loadEngine } from "./preload"
+import { plateWidth } from "./support"
 
 export type StagePlayback = { startedAt: number; from: number; until: number }
 
@@ -20,11 +22,8 @@ export type Piano3DProps = {
   cursor: number
   playback: StagePlayback | null
   showHand?: boolean
-  view?: Angle
   onPress: (midi: number) => void
-  onReady?: () => void
   onFail?: (error: unknown) => void
-  className?: string
 }
 
 const COLOUR: Record<Hand | "ok" | "wrong", [number, number, number]> = {
@@ -46,10 +45,11 @@ const viewOf = (scene: { width: number; height: number; railHeight: number }) =>
   height: Math.max(1, scene.height),
   rail: scene.railHeight,
 })
-const smallScreen = () => Math.min(window.screen.width, window.screen.height) <= 900
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 
-export default function Piano3D({
+type Player = { stage: Stage; planHands: (typeof import("./plan"))["planHands"] }
+
+export function Piano3D({
   from,
   to,
   marks,
@@ -58,15 +58,16 @@ export default function Piano3D({
   cursor,
   playback,
   showHand = true,
-  view = "intimate",
   onPress,
-  onReady,
   onFail,
-  className,
 }: Piano3DProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const labelsRef = useRef<HTMLDivElement>(null)
-  const [stage, setStage] = useState<Stage | null>(null)
+  const posterRef = useRef<HTMLImageElement>(null)
+  const [player, setPlayer] = useState<Player | null>(null)
+  const stage = player?.stage
+  const [drawn, setDrawn] = useState(false)
+  const [covered, setCovered] = useState(false)
 
   const sceneRef = useRef({
     t: 0,
@@ -87,11 +88,12 @@ export default function Piano3D({
     travelTarget: new Float32Array(88),
     raf: 0,
     kick: () => {},
+    place: () => {},
   })
 
-  const callbacks = useRef({ onReady, onFail })
+  const callbacks = useRef({ onFail })
   useEffect(() => {
-    callbacks.current = { onReady, onFail }
+    callbacks.current = { onFail }
   })
 
   useEffect(() => {
@@ -104,19 +106,21 @@ export default function Piano3D({
       callbacks.current.onFail?.(new Error("WebGL context lost"))
     }
     canvas.addEventListener("webglcontextlost", lost)
-    createStage(canvas, {
-      quality: "mobile",
-      maxPlateWidth: smallScreen() ? 2560 : 3840,
-      restScale: 1.5,
-      firstAngle: view,
-      prefetch: [],
-    })
-      .then((s) => {
-        if (disposed) return s.dispose()
-        made = s
-        setStage(s)
+    const start = async () => {
+      const { createStage, planHands } = await loadEngine()
+      if (disposed) return
+      const stage = await createStage(canvas, {
+        quality: "mobile",
+        maxPlateWidth: plateWidth(),
+        restScale: 1.5,
+        firstAngle: VIEW,
+        prefetch: [],
       })
-      .catch((err) => !disposed && callbacks.current.onFail?.(err))
+      if (disposed) return stage.dispose()
+      made = stage
+      setPlayer({ stage, planHands })
+    }
+    start().catch((err) => !disposed && callbacks.current.onFail?.(err))
     return () => {
       disposed = true
       cancelAnimationFrame(scene.raf)
@@ -126,10 +130,10 @@ export default function Piano3D({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => {
-    if (!stage) return
+  useLayoutEffect(() => {
     const scene = sceneRef.current
     let first = true
+    if (scene.crop) stage?.setCrop(scene.crop)
     const frame = (now: number) => {
       scene.raf = 0
       const elapsed = scene.lastFrame ? Math.min(LONGEST_FRAME_MS, now - scene.lastFrame) : FRAME_MS
@@ -147,12 +151,19 @@ export default function Piano3D({
         const k = scene.cropFrom ? Math.min(1, (now - scene.cropStart) / STEP_MOVE_MS) : 1
         const e = 1 - (1 - k) ** 3
         scene.crop = scene.cropFrom ? lerpCrop(scene.cropFrom, scene.cropTo, e) : scene.cropTo
-        stage.setCrop(scene.crop)
+        stage?.setCrop(scene.crop)
         if (k >= 1) {
           scene.cropFrom = null
           scene.cropTo = null
         } else busy = true
       }
+      if (stage) busy = drawStage(stage, elapsed) || busy
+      placeKeys()
+      scene.lastFrame = busy ? now : 0
+      if (busy) scene.raf = requestAnimationFrame(frame)
+    }
+    const drawStage = (stage: Stage, elapsed: number) => {
+      let busy = false
       let moving = false
       for (let i = 0; i < 88; i++) {
         const target = scene.travelTarget[i]
@@ -171,14 +182,12 @@ export default function Piano3D({
         busy = true
       }
       if (stage.transitioning) busy = true
-      stage.frame(scene.t, view)
-      placeLabels()
+      stage.frame(scene.t, VIEW)
       if (first) {
         first = false
-        callbacks.current.onReady?.()
+        setDrawn(true)
       }
-      scene.lastFrame = busy ? now : 0
-      if (busy) scene.raf = requestAnimationFrame(frame)
+      return busy
     }
     let widths = new WeakMap<HTMLElement, { look: string; width: number }>()
     const widthOf = (text: HTMLElement) => {
@@ -189,11 +198,17 @@ export default function Piano3D({
       widths.set(text, { look, width })
       return width
     }
-    const placeLabels = () => {
+    const placeKeys = () => {
       const box = labelsRef.current
-      if (!box) return
-      const keyWidth = whiteKeyWidth(stage.camera) * scene.width
-      const top = Math.max(0, keyBackEdge(stage.camera) * scene.height - scene.railHeight)
+      const { crop } = scene
+      if (!box || !crop) return
+      if (posterRef.current) {
+        const x = (-crop.x / crop.w) * scene.width
+        const y = (-crop.y / crop.h) * scene.height
+        posterRef.current.style.transform = `translate(${x}px, ${y}px) scale(${1 / crop.w})`
+      }
+      const keyWidth = whiteKeyWidth(crop) * scene.width
+      const top = Math.max(0, keyBackEdge(crop) * scene.height - scene.railHeight)
       if (Math.abs(keyWidth - scene.keyWidth) > 0.1) {
         scene.keyWidth = keyWidth
         box.style.setProperty("--key", `${keyWidth}px`)
@@ -202,7 +217,7 @@ export default function Piano3D({
       box.style.transform = `translateY(${top}px)`
       const bottom = (top + scene.railHeight) / scene.height
       const placed = (Array.from(box.children) as HTMLElement[]).map((el) => {
-        const x = keyCentreAt(stage.camera, Number(el.dataset.midi), bottom) * scene.width
+        const x = keyCentreAt(crop, Number(el.dataset.midi), bottom) * scene.width
         el.style.transform = `translateX(${x}px)`
         return { el, x }
       })
@@ -218,48 +233,52 @@ export default function Piano3D({
     scene.kick = () => {
       if (!scene.raf) scene.raf = requestAnimationFrame(frame)
     }
+    scene.place = placeKeys
     scene.kick()
     return () => {
       cancelAnimationFrame(scene.raf)
       scene.raf = 0
       scene.kick = () => {}
     }
-  }, [stage, view])
+  }, [stage])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!stage) return
     stage.showHands(showHand)
     sceneRef.current.kick()
   }, [stage, showHand])
 
   const range = useRef({ from, to })
-  useEffect(() => {
+  useLayoutEffect(() => {
     range.current = { from, to }
   })
-  useEffect(() => {
-    if (!stage) return
+  useLayoutEffect(() => {
     const canvas = canvasRef.current!
     const scene = sceneRef.current
-    const ro = new ResizeObserver(() => {
+    const measure = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP)
       const w = Math.max(1, Math.round(canvas.clientWidth * dpr))
       const h = Math.max(1, Math.round(canvas.clientHeight * dpr))
-      stage.size(w, h)
+      stage?.size(w, h)
       scene.width = canvas.clientWidth
       scene.height = canvas.clientHeight
       scene.railHeight = scene.height < 200 ? RAIL.phone : RAIL.laptop
       labelsRef.current?.style.setProperty("height", `${scene.railHeight}px`)
       scene.cropFrom = null
-      scene.cropTo = cropFor(view, range.current.from, range.current.to, viewOf(scene))
+      scene.cropTo = null
+      scene.crop = cropFor(range.current.from, range.current.to, viewOf(scene))
+      stage?.setCrop(scene.crop)
+      scene.place()
       scene.kick()
-    })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
     ro.observe(canvas)
     return () => ro.disconnect()
-  }, [stage, view])
+  }, [stage])
 
   const firstRange = useRef(true)
   useEffect(() => {
-    if (!stage) return
     const scene = sceneRef.current
     if (firstRange.current) {
       firstRange.current = false
@@ -267,15 +286,15 @@ export default function Piano3D({
     }
     scene.cropFrom = reducedMotion() ? null : scene.crop
     scene.cropStart = performance.now()
-    scene.cropTo = cropFor(view, from, to, viewOf(scene))
+    scene.cropTo = cropFor(from, to, viewOf(scene))
     scene.kick()
-  }, [stage, view, from, to])
+  }, [from, to])
 
-  const planned = useMemo(() => planHands(notes), [notes])
+  const planned = useMemo(() => player?.planHands(notes), [player, notes])
   const lastCursor = useRef(cursor)
   const firstNotes = useRef(true)
-  useEffect(() => {
-    if (!stage) return
+  useLayoutEffect(() => {
+    if (!stage || !planned) return
     stage.setNotes(planned, firstNotes.current || reducedMotion() ? 0 : STEP_MOVE_MS)
     firstNotes.current = false
     lastCursor.current = cursor
@@ -330,10 +349,11 @@ export default function Piano3D({
 
   const down = useRef(new Map<number, number>())
   const press = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!stage) return
+    const { crop } = sceneRef.current
+    if (!crop) return
     e.preventDefault()
     const r = e.currentTarget.getBoundingClientRect()
-    const midi = keyAt(stage.camera, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
+    const midi = keyAt(crop, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)
     if (midi == null) return
     down.current.set(e.pointerId, midi)
     onPress(midi)
@@ -351,10 +371,25 @@ export default function Piano3D({
   const redraw = useCallback(() => sceneRef.current.kick(), [])
 
   return (
-    <div className={cn("relative h-full w-full overflow-hidden bg-[#040708] [container-type:size]", className)}>
+    <div className="relative h-full w-full overflow-hidden bg-[#040708] [container-type:size]">
+      {!covered && (
+        <img
+          ref={posterRef}
+          src={poster}
+          alt=""
+          draggable={false}
+          decoding="sync"
+          style={{ aspectRatio: FRAME_ASPECT }}
+          className="absolute top-0 left-0 w-full max-w-none origin-top-left select-none"
+        />
+      )}
       <canvas
         ref={canvasRef}
-        className="block h-full w-full touch-none select-none"
+        className={cn(
+          "relative block h-full w-full touch-none transition-opacity duration-300 ease-(--ease-out) select-none",
+          drawn ? "opacity-100" : "opacity-0",
+        )}
+        onTransitionEnd={() => setCovered(true)}
         onPointerDown={press}
         onPointerUp={release}
         onPointerCancel={release}

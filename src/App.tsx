@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react"
 import { Home } from "@/features/home/Home"
 import { LessonPage } from "@/features/library/LessonPage"
+import { preloadStage, preloadStageWhenQuiet } from "@/components/piano/stage/preload"
 import { useTheme } from "@/settings/useTheme"
 
 const AdminPage = lazy(() => import("@/features/admin/AdminPage"))
@@ -23,13 +24,20 @@ export default function App() {
   const { route, navigate } = useHashRoute()
   const { dark, toggle } = useTheme()
 
+  const lesson = /^\/lesson\/([\w-]+)/.exec(route)?.[1]
+  const atHome = !lesson && route !== "/admin"
+
+  useEffect(() => {
+    if (lesson) preloadStage()
+    else if (atHome) return preloadStageWhenQuiet()
+  }, [lesson, atHome])
+
   if (route === "/admin")
     return (
       <Suspense>
         <AdminPage />
       </Suspense>
     )
-  const match = /^\/lesson\/([\w-]+)/.exec(route)
-  if (match) return <LessonPage key={match[1]} id={match[1]} onExit={() => navigate("/")} />
+  if (lesson) return <LessonPage key={lesson} id={lesson} onExit={() => navigate("/")} />
   return <Home dark={dark} onToggleDark={toggle} />
 }

@@ -114,8 +114,6 @@ export interface Stage {
   setMarks(marks: Float32Array): void
   /** Stave: extra key travel from 0 to 1 per key, for keys pressed on the screen. */
   setLiveTravel(travel: Float32Array): void
-  /** Stave: the camera that draws the frame, for hit tests and labels. */
-  readonly camera: PerspectiveCamera
   /** Resolves once all camera angles have loaded (triggers full preload when accessed). */
   readonly ready: Promise<void>
   dispose(): void
@@ -468,7 +466,6 @@ export async function createStage(
   let frameTime = 0
   const liveTravel = new Float32Array(88)
   return {
-    camera,
     setCrop(next) {
       crop = next
       applyCrop()
