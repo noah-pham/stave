@@ -1,38 +1,52 @@
-import { PerspectiveCamera, Raycaster, Vector2, Vector3, Plane } from "three"
-import type { Camera } from "three"
 import keys from "@openpiano/motion/data/keys.json"
-import { views } from "@openpiano/motion"
-import type { Angle } from "@openpiano/motion"
+import { views } from "@openpiano/motion/views"
 import type { Crop } from "@openpiano/stage"
+
+export const VIEW = "intimate"
+export const FRAME_ASPECT = 16 / 9
 
 const BLACK_TOP = 12.6
 const BLACK_FRONT = -55.6
 const KEY_BACK = -150
+const KEY_FRONT = 18
+const BLACK_REACH = -46
 
-function fullCamera(angle: Angle) {
-  const [eye, look, fov, roll] = views[angle]
-  const cam = new PerspectiveCamera(fov, 16 / 9, 10, 6000)
-  cam.position.set(eye[0], eye[1], eye[2])
-  cam.lookAt(new Vector3(look[0], look[1], look[2]))
-  cam.rotateZ((roll * Math.PI) / 180)
-  cam.updateMatrixWorld()
-  cam.updateProjectionMatrix()
-  return cam
+type Vec = readonly [number, number, number]
+
+const minus = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const unit = (a: Vec): Vec => {
+  const length = Math.hypot(...a)
+  return [a[0] / length, a[1] / length, a[2] / length]
 }
 
-const cams = new Map<Angle, PerspectiveCamera>()
-const camFor = (angle: Angle) => {
-  let c = cams.get(angle)
-  if (!c) cams.set(angle, (c = fullCamera(angle)))
-  return c
+const [eye, look, fov] = views[VIEW]
+const back = unit(minus(eye, look))
+const right = unit(cross([0, 1, 0], back))
+const up = cross(back, right)
+const halfHeight = Math.tan((fov * Math.PI) / 360)
+const halfWidth = halfHeight * FRAME_ASPECT
+
+function toFrame(x: number, y: number, z: number): [number, number] {
+  const p = minus([x, y, z], eye)
+  const depth = -dot(p, back)
+  return [(1 + dot(p, right) / depth / halfWidth) / 2, (1 - dot(p, up) / depth / halfHeight) / 2]
 }
 
-function toFrame(cam: Camera, x: number, y: number, z: number): [number, number] {
-  const p = new Vector3(x, y, z).project(cam)
-  return [(p.x + 1) / 2, (1 - p.y) / 2]
+function onPlane(crop: Crop, u: number, v: number, height: number): { x: number; z: number } {
+  const across = ((crop.x + u * crop.w) * 2 - 1) * halfWidth
+  const upward = (1 - (crop.y + v * crop.h) * 2) * halfHeight
+  const ray = [0, 1, 2].map((i) => right[i] * across + up[i] * upward - back[i])
+  const reach = (height - eye[1]) / ray[1]
+  return { x: eye[0] + ray[0] * reach, z: eye[2] + ray[2] * reach }
 }
 
-const ZOOM_OUT: Partial<Record<Angle, number>> = { intimate: 1.35 }
+const KEYS_BACK_EDGE = toFrame(0, 0, KEY_BACK)[1]
+const middleC = keys[60 - 21].limits
+const WHITE_KEY_WIDTH = toFrame(middleC[1], 0, 0)[0] - toFrame(middleC[0], 0, 0)[0]
+
+const ZOOM_OUT = 1.35
 const UPRIGHT_ZOOM = 1.02
 const UPRIGHT_ASPECT = 2
 const NARROWEST_KEY = 18
@@ -40,32 +54,31 @@ const HANDS_BELOW = 0.045
 
 export type View = { width: number; height: number; rail: number }
 
-export function cropFor(angle: Angle, lo: number, hi: number, { width, height, rail }: View): Crop {
-  const cam = camFor(angle)
+export function cropFor(lo: number, hi: number, { width, height, rail }: View): Crop {
   lo = Math.max(21, lo)
   hi = Math.min(108, hi)
-  const left = keys[lo - 21].limits[0]
-  const right = keys[hi - 21].limits[1]
-  const [x0, yFront] = toFrame(cam, left, 0, 0)
-  const [x1] = toFrame(cam, right, 0, 0)
-  const frameAspect = 16 / 9
+  const [x0, yFront] = toFrame(keys[lo - 21].limits[0], 0, 0)
+  const [x1] = toFrame(keys[hi - 21].limits[1], 0, 0)
   const aspect = width / height
-  const bottom = Math.min(1, yFront + (angle !== "intimate" ? 0.015 : HANDS_BELOW))
-  let w = (x1 - x0) * (aspect < UPRIGHT_ASPECT ? UPRIGHT_ZOOM : (ZOOM_OUT[angle] ?? 1))
-  const back = keyBackEdge(cam)
+  const bottom = Math.min(1, yFront + HANDS_BELOW)
   const railShare = Math.min(0.5, rail / height)
-  const wholeKeys = ((bottom - back) * aspect) / frameAspect / (1 - railShare)
-  const narrowest = (whiteKeyWidth(cam) * width) / NARROWEST_KEY
-  w = Math.max(w, Math.min(wholeKeys, narrowest))
-  w = Math.min(1, w)
-  let h = (w * frameAspect) / aspect
+  const wholeKeys = ((bottom - KEYS_BACK_EDGE) * aspect) / FRAME_ASPECT / (1 - railShare)
+  const narrowest = (WHITE_KEY_WIDTH * width) / NARROWEST_KEY
+  let w = (x1 - x0) * (aspect < UPRIGHT_ASPECT ? UPRIGHT_ZOOM : ZOOM_OUT)
+  w = Math.min(1, Math.max(w, Math.min(wholeKeys, narrowest)))
+  let h = (w * FRAME_ASPECT) / aspect
   if (h > 1) {
     h = 1
-    w = Math.min(1, (h * aspect) / frameAspect)
+    w = Math.min(1, (h * aspect) / FRAME_ASPECT)
   }
-  let x = (x0 + x1) / 2 - w / 2
-  x = Math.max(0, Math.min(1 - w, x))
-  return { x, y: Math.max(0, Math.min(1 - h, back - h * railShare)), w, h }
+  const x = Math.max(0, Math.min(1 - w, (x0 + x1) / 2 - w / 2))
+  return { x, y: Math.max(0, Math.min(1 - h, KEYS_BACK_EDGE - h * railShare)), w, h }
+}
+
+export function placeOf(midi: number): { x: number; y: number } {
+  const { x, black } = keys[midi - 21]
+  const [u, v] = black ? toFrame(x, BLACK_TOP, BLACK_REACH) : toFrame(x, 0, 0)
+  return { x: u, y: v }
 }
 
 export const lerpCrop = (a: Crop, b: Crop, k: number): Crop => ({
@@ -75,34 +88,21 @@ export const lerpCrop = (a: Crop, b: Crop, k: number): Crop => ({
   h: a.h + (b.h - a.h) * k,
 })
 
-export function keyBackEdge(camera: Camera): number {
-  return toFrame(camera, 0, 0, KEY_BACK)[1]
-}
+export const keyBackEdge = (crop: Crop) => (KEYS_BACK_EDGE - crop.y) / crop.h
 
-export function keyCentreAt(camera: Camera, midi: number, v: number): number {
+export const whiteKeyWidth = (crop: Crop) => WHITE_KEY_WIDTH / crop.w
+
+export function keyCentreAt(crop: Crop, midi: number, v: number): number {
   const { x, black } = keys[midi - 21]
-  ray.setFromCamera(new Vector2(0, 1 - v * 2), camera)
-  const z = ray.ray.intersectPlane(whitePlane, hit)?.z ?? KEY_BACK
-  return toFrame(camera, x, black ? BLACK_TOP : 0, z)[0]
+  const { z } = onPlane(crop, 0.5, v, 0)
+  return (toFrame(x, black ? BLACK_TOP : 0, z)[0] - crop.x) / crop.w
 }
 
-export function whiteKeyWidth(camera: Camera): number {
-  const [left, right] = keys[60 - 21].limits
-  return toFrame(camera, right, 0, 0)[0] - toFrame(camera, left, 0, 0)[0]
-}
-
-const ray = new Raycaster()
-const hit = new Vector3()
-const blackPlane = new Plane(new Vector3(0, 1, 0), -BLACK_TOP)
-const whitePlane = new Plane(new Vector3(0, 1, 0), 0)
-
-export function keyAt(camera: Camera, u: number, v: number): number | null {
-  ray.setFromCamera(new Vector2(u * 2 - 1, 1 - v * 2), camera)
-  if (ray.ray.intersectPlane(blackPlane, hit) && hit.z <= BLACK_FRONT && hit.z >= KEY_BACK) {
-    for (const k of keys) if (k.black && hit.x >= k.limits[0] && hit.x <= k.limits[1]) return k.pitch
+export function keyAt(crop: Crop, u: number, v: number): number | null {
+  const pressed = (black: boolean, front: number) => {
+    const { x, z } = onPlane(crop, u, v, black ? BLACK_TOP : 0)
+    if (z > front || z < KEY_BACK) return null
+    return keys.find((k) => k.black === black && x >= k.limits[0] && x <= k.limits[1])?.pitch ?? null
   }
-  if (ray.ray.intersectPlane(whitePlane, hit) && hit.z <= 18 && hit.z >= KEY_BACK) {
-    for (const k of keys) if (!k.black && hit.x >= k.limits[0] && hit.x <= k.limits[1]) return k.pitch
-  }
-  return null
+  return pressed(true, BLACK_FRONT) ?? pressed(false, KEY_FRONT)
 }
